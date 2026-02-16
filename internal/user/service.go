@@ -1,0 +1,64 @@
+package user
+
+import (
+	"errors"
+
+	"github.com/google/uuid"
+)
+
+type Service struct {
+	repo *Repository
+}
+
+func NewService(repo *Repository) *Service {
+	return &Service{repo: repo}
+}
+
+func (s *Service) GetProfile(userID uuid.UUID) (*User, error) {
+	user, err := s.repo.FindByID(userID)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		return nil, errors.New("user not found")
+	}
+	return user, nil
+}
+
+func (s *Service) GetByEmail(email string) (*User, error) {
+	return s.repo.FindByEmail(email)
+}
+
+func (s *Service) Create(email, name, pass string) (*User, error) {
+	u := &User{
+		Email:        email,
+		Name:         name,
+		PasswordHash: pass,
+	}
+
+	return s.repo.Create(u)
+}
+
+func (s *Service) UpdateProfile(userID uuid.UUID, name string) (*User, error) {
+	user, err := s.repo.FindByID(userID)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		return nil, errors.New("user not found")
+	}
+
+	user.Name = name
+	if err := s.repo.Update(user); err != nil {
+		return nil, errors.New("failed to update profile")
+	}
+
+	return user, nil
+}
+
+func (s *Service) SearchByName(name string) ([]*User, error) {
+	if len(name) < 2 {
+		return nil, errors.New("search query too short (minimum 2 characters)")
+	}
+	return s.repo.SearchByName(name)
+}

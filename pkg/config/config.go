@@ -1,0 +1,56 @@
+package config
+
+import (
+	"log"
+	"os"
+	"time"
+
+	"github.com/StradaOne/messenger/pkg/database"
+)
+
+type Config struct {
+	Server   ServerConfig
+	Database database.Config
+	JWT      JWTConfig
+}
+
+type ServerConfig struct {
+	Port string
+}
+
+type JWTConfig struct {
+	Secret string
+	Expiry time.Duration
+}
+
+func Load() *Config {
+	jwtExpiry, err := time.ParseDuration(getEnv("JWT_EXPIRY", "24h"))
+	if err != nil {
+		log.Fatal("Invalid JWT_EXPIRY format")
+	}
+
+	return &Config{
+		Server: ServerConfig{
+			Port: getEnv("PORT", "8080"),
+		},
+		Database: database.Config{
+			Host:     getEnv("DB_HOST", "localhost"),
+			Port:     getEnv("DB_PORT", "5432"),
+			User:     getEnv("DB_USER", "postgres"),
+			Password: getEnv("DB_PASSWORD", "postgres"),
+			DBName:   getEnv("DB_NAME", "messenger"),
+			SSLMode:  getEnv("DB_SSLMODE", "disable"),
+		},
+		JWT: JWTConfig{
+			Secret: getEnv("JWT_SECRET", "your-secret-key-change-this"),
+			Expiry: jwtExpiry,
+		},
+	}
+}
+
+func getEnv(key, defaultValue string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return defaultValue
+}
