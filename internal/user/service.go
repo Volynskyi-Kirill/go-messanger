@@ -6,11 +6,19 @@ import (
 	"github.com/google/uuid"
 )
 
-type Service struct {
-	repo *Repository
+type UserRepository interface {
+	FindByID(id uuid.UUID) (*User, error)
+	Create(u *User) (*User, error)
+	FindByEmail(email string) (*User, error)
+	SearchByName(name string) ([]*User, error)
+	Update(u *User) error
 }
 
-func NewService(repo *Repository) *Service {
+type Service struct {
+	repo UserRepository
+}
+
+func NewService(repo UserRepository) *Service {
 	return &Service{repo: repo}
 }
 
