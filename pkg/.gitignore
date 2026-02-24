@@ -1,0 +1,6 @@
+.idea
+.env
+*.zip
+*.log
+*.db
+coverage.out
