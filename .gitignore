@@ -5,3 +5,4 @@ app.exe
 *.log
 *.db
 coverage.out
+*.sum
