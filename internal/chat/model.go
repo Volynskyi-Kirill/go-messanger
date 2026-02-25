@@ -32,13 +32,9 @@ type Chat struct {
 }
 
 type ChatParticipant struct {
-	ChatID   uuid.UUID `gorm:"primaryKey;constraint:OnDelete:CASCADE;" json:"chat_id"`
-	UserID   uuid.UUID `gorm:"primaryKey;index" json:"user_id"`
+	ChatID   uuid.UUID `gorm:"primaryKey" json:"chat_id"`
+	UserID   uuid.UUID `gorm:"primaryKey" json:"user_id"`
 	User     user.User `json:"user,omitempty"`
-	Role     ChatRole  `gorm:"type:varchar(255);not null;default:'member'" json:"role"`
-	JoinedAt time.Time `gorm:"default:now()" json:"joined_at"`
-}
-
-func (Chat) TableName() string {
-	return "chats"
+	Role     ChatRole  `json:"role"`
+	JoinedAt time.Time `json:"joined_at"`
 }
