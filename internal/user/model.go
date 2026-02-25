@@ -7,7 +7,7 @@ import (
 )
 
 type User struct {
-	ID           uuid.UUID `gorm:"primaryKey" json:"id"`
+	ID           uuid.UUID `gorm:"primaryKey;default:gen_random_uuid()" json:"id"`
 	Email        string    `json:"email"`
 	Name         string    `json:"name"`
 	PasswordHash string    `json:"-"`

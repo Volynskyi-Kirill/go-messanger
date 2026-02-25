@@ -21,7 +21,7 @@ const (
 )
 
 type Chat struct {
-	ID           uuid.UUID         `gorm:"primaryKey" json:"id"`
+	ID           uuid.UUID         `gorm:"primaryKey;default:gen_random_uuid()" json:"id"`
 	Type         ChatType          `json:"type"`
 	Name         *string           `json:"name"`
 	CreatorID    uuid.UUID         `json:"creator_id"`

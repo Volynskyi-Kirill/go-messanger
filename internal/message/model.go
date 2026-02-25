@@ -7,7 +7,7 @@ import (
 )
 
 type Message struct {
-	ID     uuid.UUID `gorm:"primaryKey" json:"id"`
+	ID     uuid.UUID `gorm:"primaryKey;default:gen_random_uuid()" json:"id"`
 	ChatID uuid.UUID `json:"chat_id"`
 	UserID uuid.UUID `json:"user_id"`
 	// User      user.User `gorm:"foreignKey:UserID" json:"user,omitempty"` нужно ли?

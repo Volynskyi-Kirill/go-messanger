@@ -9,3 +9,18 @@ tasks:
       - migrate create -ext sql -dir migrations -seq {{.MIGRATION_NAME}}
     vars:
       MIGRATION_NAME: "{{.CLI_ARGS}}"
+
+  docker-up:
+    desc: Start Docker containers
+    cmds:
+      - docker-compose up -d
+
+  docker-down:
+    desc: Stop Docker containers
+    cmds:
+      - docker-compose down
+
+  docker-clean:
+    desc: Clean database (remove volumes)
+    cmds:
+      - docker-compose down -v
