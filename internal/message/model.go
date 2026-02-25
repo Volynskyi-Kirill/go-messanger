@@ -18,3 +18,4 @@ type Message struct {
 	CreatedAt time.Time `gorm:"index:idx_messages_chat_created,priority:2,sort:desc;default:now()" json:"created_at"`
 	UpdatedAt time.Time `gorm:"default:now()" json:"updated_at"`
 }
+

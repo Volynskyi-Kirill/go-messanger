@@ -21,14 +21,14 @@ const (
 )
 
 type Chat struct {
-	ID           uuid.UUID         `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
-	Type         ChatType          `gorm:"type:varchar(20);not null" json:"type"`
-	Name         *string           `gorm:"type:varchar(255)" json:"name"`
-	CreatorID    uuid.UUID         `gorm:"type:uuid;not null" json:"creator_id"`
-	Creator      user.User         `gorm:"foreignKey:CreatorID" json:"creator,omitempty"`
+	ID           uuid.UUID         `gorm:"primaryKey" json:"id"`
+	Type         ChatType          `json:"type"`
+	Name         *string           `json:"name"`
+	CreatorID    uuid.UUID         `json:"creator_id"`
+	Creator      user.User         `json:"creator,omitempty"`
 	Participants []ChatParticipant `gorm:"foreignKey:ChatID" json:"participants,omitempty"`
-	CreatedAt    time.Time         `gorm:"default:now()" json:"created_at"`
-	UpdatedAt    time.Time         `gorm:"default:now()" json:"updated_at"`
+	CreatedAt    time.Time         `json:"created_at"`
+	UpdatedAt    time.Time         `json:"updated_at"`
 }
 
 type ChatParticipant struct {

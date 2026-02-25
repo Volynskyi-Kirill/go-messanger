@@ -1,0 +1,11 @@
+# https://taskfile.dev
+
+version: '3'
+
+tasks:
+  cm:
+    desc: Create a new database migration
+    cmds:
+      - migrate create -ext sql -dir migrations -seq {{.MIGRATION_NAME}}
+    vars:
+      MIGRATION_NAME: "{{.CLI_ARGS}}"
