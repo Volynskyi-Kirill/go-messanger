@@ -36,8 +36,21 @@ CREATE TABLE IF NOT EXISTS chat_participants (
 	CONSTRAINT fk_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-CREATE INDEX IF NOT EXISTS idx_chat_participant_user_id ON chat_participant(user_id);
+CREATE INDEX IF NOT EXISTS idx_chat_participant_user_id ON chat_participants(user_id);
 
+CREATE TABLE IF NOT EXISTS messages (
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    chat_id    UUID NOT NULL,
+    user_id    UUID NOT NULL,
+    content    TEXT NOT NULL,
+    edited     BOOLEAN DEFAULT FALSE,
+    deleted    BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
 
+    CONSTRAINT fk_message_chat FOREIGN KEY (chat_id) REFERENCES chats(id) ON DELETE CASCADE,
+    CONSTRAINT fk_message_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
 
+CREATE INDEX IF NOT EXISTS idx_messages_chat_created ON messages(chat_id, created_at DESC);
 
