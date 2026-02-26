@@ -23,7 +23,7 @@ func NewHandler(s *Service, l *slog.Logger) *Handler {
 	return &Handler{service: s, logger: l}
 }
 
-func (h *Handler) GetById(c *gin.Context) {
+func (h *Handler) GetByID(c *gin.Context) {
 	idStr := c.Param("id")
 	id, err := uuid.Parse(idStr)
 	if err != nil {
@@ -31,7 +31,7 @@ func (h *Handler) GetById(c *gin.Context) {
 		return
 	}
 
-	chat, err := h.service.GetById(id)
+	chat, err := h.service.GetByID(id)
 	if err != nil {
 		if errors.Is(err, ErrChatNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{})
@@ -52,6 +52,7 @@ func (h *Handler) GetByName(c *gin.Context) {
 	name := c.Param("name")
 	if name == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "chat name is required"})
+		return
 	}
 
 	chats, err := h.service.GetByName(name)
@@ -94,7 +95,7 @@ func (h *Handler) Create(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"chat": chat})
 }
 
-func (h *Handler) DeleteById(c *gin.Context) {
+func (h *Handler) DeleteByID(c *gin.Context) {
 	idStr := c.Param("id")
 	id, err := uuid.Parse(idStr)
 	if err != nil {
@@ -102,7 +103,7 @@ func (h *Handler) DeleteById(c *gin.Context) {
 		return
 	}
 
-	err = h.service.repo.DeleteById(id)
+	err = h.service.DeleteByID(id)
 	if err != nil {
 		h.logger.Error("failed to delete chat by id",
 			"err", err,

@@ -9,7 +9,7 @@ import (
 )
 
 var (
-	ErrChatNotFound = errors.New("Chat not found")
+	ErrChatNotFound = errors.New("chat not found")
 )
 
 type Repository struct {
@@ -44,6 +44,6 @@ func (r *Repository) Create(c *Chat) (*Chat, error) {
 	return c, err
 }
 
-func (r *Repository) DeleteById(id uuid.UUID) error {
+func (r *Repository) DeleteByID(id uuid.UUID) error {
 	return r.db.Delete(&Chat{}, id).Error
 }

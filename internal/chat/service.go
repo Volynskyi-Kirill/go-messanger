@@ -8,7 +8,7 @@ type ChatRepository interface {
 	FindByID(id uuid.UUID) (*Chat, error)
 	FindByName(name string) ([]*Chat, error)
 	Create(c *Chat) (*Chat, error)
-	DeleteById(id uuid.UUID) error
+	DeleteByID(id uuid.UUID) error
 }
 
 type CreateChatInput struct {
@@ -25,7 +25,7 @@ func NewService(repo ChatRepository) *Service {
 	return &Service{repo: repo}
 }
 
-func (s *Service) GetById(chatID uuid.UUID) (*Chat, error) {
+func (s *Service) GetByID(chatID uuid.UUID) (*Chat, error) {
 	return s.repo.FindByID(chatID)
 }
 
@@ -43,6 +43,6 @@ func (s *Service) Create(input *CreateChatInput) (*Chat, error) {
 	return s.repo.Create(c)
 }
 
-func (s *Service) DeleteById(chatID uuid.UUID) error {
-	return s.repo.DeleteById(chatID)
+func (s *Service) DeleteByID(chatID uuid.UUID) error {
+	return s.repo.DeleteByID(chatID)
 }
