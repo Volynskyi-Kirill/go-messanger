@@ -1,6 +1,7 @@
 package user
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -42,6 +43,11 @@ func TestSearchByName(t *testing.T) {
 		{
 			testName:  "Too short name",
 			inputName: "A",
+			wantErr:   true,
+		},
+		{
+			testName:  "Too long name",
+			inputName: strings.Repeat("long", 1000),
 			wantErr:   true,
 		},
 		{

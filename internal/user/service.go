@@ -69,6 +69,9 @@ func (s *Service) SearchByName(name string) ([]*User, error) {
 	if len(name) < 2 {
 		return nil, errors.New("search query too short (minimum 2 characters)")
 	}
+	if len(name) > 256 {
+		return nil, errors.New("search query too long (maximum 255 characters)")
+	}
 	return s.repo.SearchByName(name)
 }
 
