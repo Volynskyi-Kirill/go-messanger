@@ -1,6 +1,7 @@
 package user
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -22,10 +23,11 @@ func (m *mockUserRepo) SearchByName(name string) ([]*User, error) {
 	return users, args.Error(1)
 }
 
-func (m *mockUserRepo) FindByID(id uuid.UUID) (*User, error)    { return nil, nil }
-func (m *mockUserRepo) Create(u *User) (*User, error)           { return nil, nil }
-func (m *mockUserRepo) FindByEmail(email string) (*User, error) { return nil, nil }
-func (m *mockUserRepo) Update(u *User) error                    { return nil }
+func (m *mockUserRepo) FindByID(id uuid.UUID) (*User, error)        { return nil, nil }
+func (m *mockUserRepo) Create(u *User) (*User, error)               { return nil, nil }
+func (m *mockUserRepo) FindByEmail(email string) (*User, error)     { return nil, nil }
+func (m *mockUserRepo) SearchByEmail(email string) ([]*User, error) { return nil, nil }
+func (m *mockUserRepo) Update(u *User) error                        { return nil }
 
 func TestSearchByName(t *testing.T) {
 	asserts := assert.New(t)
@@ -41,6 +43,11 @@ func TestSearchByName(t *testing.T) {
 		{
 			testName:  "Too short name",
 			inputName: "A",
+			wantErr:   true,
+		},
+		{
+			testName:  "Too long name",
+			inputName: strings.Repeat("long", 1000),
 			wantErr:   true,
 		},
 		{

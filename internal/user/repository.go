@@ -53,6 +53,15 @@ func (r *Repository) SearchByName(name string) ([]*User, error) {
 	return users, err
 }
 
+func (r *Repository) SearchByEmail(email string) ([]*User, error) {
+	var users []*User
+	err := r.db.
+		Where("email ILIKE ?", "%"+email+"%").
+		Limit(10).
+		Find(&users).Error
+	return users, err
+}
+
 func (r *Repository) Update(u *User) error {
 	return r.db.Save(u).Error
 }
