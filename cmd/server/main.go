@@ -2,8 +2,12 @@ package main
 
 import (
 	"log"
+	"log/slog"
+	"os"
+	"strings"
 
 	"github.com/StradaOne/messenger/internal/auth"
+	"github.com/StradaOne/messenger/internal/chat"
 	"github.com/StradaOne/messenger/internal/user"
 	"github.com/StradaOne/messenger/pkg/config"
 	"github.com/StradaOne/messenger/pkg/database"
@@ -13,6 +17,7 @@ import (
 
 func main() {
 	cfg := config.Load()
+	logger := initLogger("debug") //TODO: env
 
 	// TODO: need DI
 	db, err := database.NewPostgresDB(cfg.Database)
@@ -21,11 +26,15 @@ func main() {
 	}
 
 	userRepo := user.NewRepository(db)
+	chatRepo := chat.NewRepository(db)
+
 	userService := user.NewService(userRepo)
 	authService := auth.NewService(userService, cfg.JWT.Secret, cfg.JWT.Expiry)
+	chatService := chat.NewService(chatRepo)
 
 	authHandler := auth.NewHandler(authService)
 	userHandler := user.NewHandler(userService)
+	chatHandler := chat.NewHandler(chatService, logger)
 
 	router := gin.Default()
 	router.Use(middleware.CORSMiddleware())
@@ -49,10 +58,41 @@ func main() {
 			userGroup.PUT("/me", userHandler.UpdateProfile)
 			userGroup.GET("/search", userHandler.Search)
 		}
+
+		chatGroup := api.Group("/chat")
+		chatGroup.Use(middleware.AuthMiddleware(authService))
+		{
+			chatGroup.POST("", chatHandler.Create)
+			chatGroup.GET("/:id", chatHandler.GetById)
+			chatGroup.GET("/name/:name", chatHandler.GetByName)
+			chatGroup.DELETE("/:id", chatHandler.DeleteById)
+		}
 	}
 
 	log.Printf("🚀 Server starting on port %s\n", cfg.Server.Port)
 	if err := router.Run(":" + cfg.Server.Port); err != nil {
 		log.Fatal("Failed to start server:", err)
+	}
+}
+
+func initLogger(level string) *slog.Logger {
+	opts := &slog.HandlerOptions{
+		Level: getLogLevel(level),
+	}
+	handler := slog.NewJSONHandler(os.Stdout, opts)
+	logger := slog.New(handler)
+	return logger
+}
+
+func getLogLevel(level string) slog.Level {
+	switch strings.ToLower(level) {
+	case "debug":
+		return slog.LevelDebug
+	case "warn":
+		return slog.LevelWarn
+	case "error":
+		return slog.LevelError
+	default:
+		return slog.LevelInfo
 	}
 }

@@ -25,7 +25,7 @@ type Chat struct {
 	Type         ChatType          `json:"type"`
 	Name         *string           `json:"name"`
 	CreatorID    uuid.UUID         `json:"creator_id"`
-	Creator      user.User         `json:"creator,omitempty"`
+	Creator      *user.User        `json:"creator,omitempty"`
 	Participants []ChatParticipant `gorm:"foreignKey:ChatID" json:"participants,omitempty"`
 	CreatedAt    time.Time         `json:"created_at"`
 	UpdatedAt    time.Time         `json:"updated_at"`
@@ -34,7 +34,7 @@ type Chat struct {
 type ChatParticipant struct {
 	ChatID   uuid.UUID `gorm:"primaryKey" json:"chat_id"`
 	UserID   uuid.UUID `gorm:"primaryKey" json:"user_id"`
-	User     user.User `json:"user,omitempty"`
+	User     *user.User `json:"user,omitempty"`
 	Role     ChatRole  `json:"role"`
 	JoinedAt time.Time `json:"joined_at"`
 }
