@@ -62,3 +62,11 @@ func (s *Service) SearchByName(name string) ([]*User, error) {
 	}
 	return s.repo.SearchByName(name)
 }
+
+func (s *Service) SearchByEmail(email string) ([]*User, error) {
+	err := validateEmail(email)
+	if err != nil {
+		return nil, errors.New("search query is invalid")
+	}
+	return s.repo.SearchByEmail(email)
+}

@@ -1,6 +1,8 @@
 .idea
+app.exe
 .env
 *.zip
 *.log
 *.db
 coverage.out
+*.sum

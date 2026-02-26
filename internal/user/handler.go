@@ -59,12 +59,22 @@ func (h *Handler) UpdateProfile(c *gin.Context) {
 
 func (h *Handler) Search(c *gin.Context) {
 	name := c.Query("name")
-	if name == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "name parameter required"})
+	email := c.Query("email")
+
+	if name == "" && email == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "name or email parameter required"})
 		return
 	}
 
-	users, err := h.service.SearchByName(name)
+	var users []*User
+	var err error
+
+	if name != "" {
+		users, err = h.service.SearchByName(name)
+	} else {
+		users, err = h.service.SearchByEmail(email)
+	}
+
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
