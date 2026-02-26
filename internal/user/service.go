@@ -11,6 +11,7 @@ type UserRepository interface {
 	Create(u *User) (*User, error)
 	FindByEmail(email string) (*User, error)
 	SearchByName(name string) ([]*User, error)
+	SearchByEmail(email string) ([]*User, error)
 	Update(u *User) error
 }
 
@@ -69,4 +70,12 @@ func (s *Service) SearchByName(name string) ([]*User, error) {
 		return nil, errors.New("search query too short (minimum 2 characters)")
 	}
 	return s.repo.SearchByName(name)
+}
+
+func (s *Service) SearchByEmail(email string) ([]*User, error) {
+	err := validateEmail(email)
+	if err != nil {
+		return nil, errors.New("search query is invalid")
+	}
+	return s.repo.SearchByEmail(email)
 }
