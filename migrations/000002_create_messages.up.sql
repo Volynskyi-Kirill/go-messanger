@@ -3,7 +3,6 @@ CREATE TABLE IF NOT EXISTS messages (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     chat_id UUID NOT NULL,
     user_id UUID NOT NULL,
---      TODO test varchar
     content VARCHAR(1500) NOT NULL,
     edited BOOLEAN DEFAULT FALSE,
     deleted BOOLEAN DEFAULT FALSE,
