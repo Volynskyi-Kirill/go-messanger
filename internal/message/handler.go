@@ -7,6 +7,8 @@ import (
 	"github.com/google/uuid"
 )
 
+const ErrInvalidUUIDFormatMessage = "invalid uuid format"
+
 type Handler struct {
 	service *Service
 }
@@ -41,8 +43,13 @@ func (h *Handler) Create(c *gin.Context) {
 
 func (h *Handler) Delete(c *gin.Context) {
 	id := c.Param("id")
+	messageID, err := uuid.Parse(id)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": ErrInvalidUUIDFormatMessage})
+		return
+	}
 
-	err := h.service.Delete(id)
+	err = h.service.Delete(messageID)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -55,7 +62,12 @@ func (h *Handler) Delete(c *gin.Context) {
 }
 
 func (h *Handler) GetByChatID(c *gin.Context) {
-	chatID := c.Param("chat_id")
+	id := c.Param("chat_id")
+	chatID, err := uuid.Parse(id)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": ErrInvalidUUIDFormatMessage})
+		return
+	}
 
 	messages, err := h.service.GetByChatID(chatID)
 	if err != nil {
