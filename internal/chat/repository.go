@@ -35,7 +35,16 @@ func (r *Repository) FindByID(id uuid.UUID) (*Chat, error) {
 func (r *Repository) FindByName(name string) ([]*Chat, error) {
 	var chats []*Chat
 
-	err := r.db.Where("name LIKE ?", fmt.Sprintf("%%%s%%", name)).Find(&chats).Error
+	err := r.db.Where("name ILIKE ?", fmt.Sprintf("%%%s%%", name)).Find(&chats).Error
+	return chats, err
+}
+
+func (r *Repository) FindByUser(id uuid.UUID) ([]*Chat, error) {
+	var chats []*Chat
+	err := r.db.
+		Joins("JOIN chat_participants ON chats.id = chat_participants.chat_id").
+		Where("chat_participants.user_id = ?", id).
+		Find(&chats).Error
 	return chats, err
 }
 

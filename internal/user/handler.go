@@ -3,8 +3,8 @@ package user
 import (
 	"net/http"
 
+	"github.com/StradaOne/messenger/internal/handlerutil"
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 )
 
 type Handler struct {
@@ -16,13 +16,9 @@ func NewHandler(service *Service) *Handler {
 }
 
 func (h *Handler) GetMe(c *gin.Context) {
-	userID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
-		return
-	}
+	userID := handlerutil.GetUserID(c)
 
-	user, err := h.service.GetProfile(userID.(uuid.UUID))
+	user, err := h.service.GetProfile(userID)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
 		return
@@ -36,11 +32,7 @@ type UpdateProfileRequest struct {
 }
 
 func (h *Handler) UpdateProfile(c *gin.Context) {
-	userID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
-		return
-	}
+	userID := handlerutil.GetUserID(c)
 
 	var req UpdateProfileRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -48,7 +40,7 @@ func (h *Handler) UpdateProfile(c *gin.Context) {
 		return
 	}
 
-	user, err := h.service.UpdateProfile(userID.(uuid.UUID), req.Name)
+	user, err := h.service.UpdateProfile(userID, req.Name)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return

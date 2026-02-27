@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/StradaOne/messenger/internal/handlerutil"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
@@ -16,11 +17,10 @@ const (
 
 type Handler struct {
 	service *Service
-	logger  *slog.Logger
 }
 
-func NewHandler(s *Service, l *slog.Logger) *Handler {
-	return &Handler{service: s, logger: l}
+func NewHandler(s *Service) *Handler {
+	return &Handler{service: s}
 }
 
 func (h *Handler) GetByID(c *gin.Context) {
@@ -37,7 +37,7 @@ func (h *Handler) GetByID(c *gin.Context) {
 			c.JSON(http.StatusNotFound, gin.H{})
 			return
 		}
-		h.logger.Error("failed to get chat by id",
+		slog.Error("failed to get chat by id",
 			"err", err,
 			"chat_id", id,
 		)
@@ -57,7 +57,7 @@ func (h *Handler) GetByName(c *gin.Context) {
 
 	chats, err := h.service.GetByName(name)
 	if err != nil {
-		h.logger.Error("failed to get chats by name",
+		slog.Error("failed to get chats by name",
 			"err", err,
 			"chat_name", name,
 		)
@@ -68,12 +68,24 @@ func (h *Handler) GetByName(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"chats": chats})
 }
 
-func (h *Handler) Create(c *gin.Context) {
-	userID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+func (h *Handler) GetByUser(c *gin.Context) {
+	userID := handlerutil.GetUserID(c)
+
+	chats, err := h.service.GetByUser(userID)
+	if err != nil {
+		slog.Error("failed to get chats by user",
+			"err", err,
+			"user_id", userID,
+		)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": ErrMsgInternalError})
 		return
 	}
+
+	c.JSON(http.StatusOK, gin.H{"chats": chats})
+}
+
+func (h *Handler) Create(c *gin.Context) {
+	userID := handlerutil.GetUserID(c)
 
 	var req CreateChatRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -81,10 +93,15 @@ func (h *Handler) Create(c *gin.Context) {
 		return
 	}
 
-	input := createChatRequestToInput(&req, userID.(uuid.UUID))
+	input := createChatRequestToInput(&req, userID)
 	chat, err := h.service.Create(input)
 	if err != nil {
-		h.logger.Error("failed to create new chat",
+		var validationErr *ValidationError
+		if errors.As(err, &validationErr) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": validationErr.Message})
+			return
+		}
+		slog.Error("failed to create new chat",
 			"err", err,
 			"input", input,
 		)
@@ -105,7 +122,7 @@ func (h *Handler) DeleteByID(c *gin.Context) {
 
 	err = h.service.DeleteByID(id)
 	if err != nil {
-		h.logger.Error("failed to delete chat by id",
+		slog.Error("failed to delete chat by id",
 			"err", err,
 			"chat_id", id,
 		)

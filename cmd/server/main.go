@@ -18,6 +18,7 @@ import (
 func main() {
 	cfg := config.Load()
 	logger := initLogger("debug") //TODO: env
+	slog.SetDefault(logger)
 
 	// TODO: need DI
 	db, err := database.NewPostgresDB(cfg.Database)
@@ -34,7 +35,7 @@ func main() {
 
 	authHandler := auth.NewHandler(authService)
 	userHandler := user.NewHandler(userService)
-	chatHandler := chat.NewHandler(chatService, logger)
+	chatHandler := chat.NewHandler(chatService)
 
 	router := gin.Default()
 	router.Use(middleware.CORSMiddleware())
@@ -63,6 +64,7 @@ func main() {
 		chatGroup.Use(middleware.AuthMiddleware(authService))
 		{
 			chatGroup.POST("", chatHandler.Create)
+			chatGroup.GET("/user", chatHandler.GetByUser)
 			chatGroup.GET("/:id", chatHandler.GetByID)
 			chatGroup.GET("/name/:name", chatHandler.GetByName)
 			chatGroup.DELETE("/:id", chatHandler.DeleteByID)

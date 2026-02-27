@@ -2,7 +2,12 @@
 
 version: '3'
 
+vars:
+  DOCKER_COMPOSE_TEST: docker-compose -f docker-compose.test.yml
+
 tasks:
+  # ===== Development tasks =====
+  
   cm:
     desc: Create a new database migration
     cmds:
@@ -24,3 +29,48 @@ tasks:
     desc: Clean database (remove volumes)
     cmds:
       - docker-compose down -v
+
+  # ===== Testing tasks =====
+
+  test-unit:
+    desc: Run unit tests
+    dotenv:
+      - .env.test
+    cmds:
+      - go test -v ./internal/...
+
+  db-test-up:
+    desc: Start test database
+    dotenv:
+      - .env.test
+    cmds:
+      - echo "🐘 Starting test database..."
+      - "{{.DOCKER_COMPOSE_TEST}} up -d"
+      - echo "⏳ Waiting for database to be ready..."
+      - until {{.DOCKER_COMPOSE_TEST}} exec test-db pg_isready -U postgres; do sleep 1; done
+      - echo "🛠 Running migrations..."
+      - go run cmd/migrate/main.go up
+
+  db-test-down:
+    desc: Stop test database
+    dotenv:
+      - .env.test
+    cmds:
+      - echo "🛑 Stopping test database..."
+      - "{{.DOCKER_COMPOSE_TEST}} down"
+
+  test-e2e:
+    desc: Run E2E tests (starts test DB automatically)
+    dotenv:
+      - .env.test
+    cmds:
+      - task: db-test-up
+      - defer: { task: db-test-down }
+      - echo "🚀 Running E2E tests..."
+      - go test -v -count=1 ./test/e2e/...
+
+  test-all:
+    desc: Run all tests (unit + E2E)
+    cmds:
+      - task: test-unit
+      - task: test-e2e
