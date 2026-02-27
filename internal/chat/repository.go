@@ -35,7 +35,7 @@ func (r *Repository) FindByID(id uuid.UUID) (*Chat, error) {
 func (r *Repository) FindByName(name string) ([]*Chat, error) {
 	var chats []*Chat
 
-	err := r.db.Where("name LIKE ?", fmt.Sprintf("%%%s%%", name)).Find(&chats).Error
+	err := r.db.Where("name ILIKE ?", fmt.Sprintf("%%%s%%", name)).Find(&chats).Error
 	return chats, err
 }
 

@@ -32,9 +32,9 @@ type Chat struct {
 }
 
 type ChatParticipant struct {
-	ChatID   uuid.UUID `gorm:"primaryKey" json:"chat_id"`
-	UserID   uuid.UUID `gorm:"primaryKey" json:"user_id"`
+	ChatID   uuid.UUID  `gorm:"primaryKey" json:"chat_id"`
+	UserID   uuid.UUID  `gorm:"primaryKey" json:"user_id"`
 	User     *user.User `json:"user,omitempty"`
-	Role     ChatRole  `json:"role"`
-	JoinedAt time.Time `json:"joined_at"`
+	Role     ChatRole   `json:"role"`
+	JoinedAt time.Time  `json:"joined_at"`
 }
