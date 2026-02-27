@@ -96,6 +96,11 @@ func (h *Handler) Create(c *gin.Context) {
 	input := createChatRequestToInput(&req, userID)
 	chat, err := h.service.Create(input)
 	if err != nil {
+		var validationErr *ValidationError
+		if errors.As(err, &validationErr) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": validationErr.Message})
+			return
+		}
 		slog.Error("failed to create new chat",
 			"err", err,
 			"input", input,

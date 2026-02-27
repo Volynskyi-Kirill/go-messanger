@@ -45,6 +45,11 @@ func (s *Service) Create(input *CreateChatInput) (*Chat, error) {
 		CreatorID: input.CreatorID,
 	}
 
+	err := c.Validate()
+	if err != nil {
+		return nil, err
+	}
+
 	return s.repo.Create(c)
 }
 

@@ -21,6 +21,19 @@ const (
 	ChatMember ChatRole = "member"
 )
 
+type ValidationError struct {
+	Message string
+}
+
+func (e *ValidationError) Error() string {
+	return e.Message
+}
+
+var (
+	ErrNameRequired = &ValidationError{Message: "chat name is required for group chat"}
+	ErrNameTooLong  = &ValidationError{Message: "chat name must be 255 characters or less"}
+)
+
 type Chat struct {
 	ID           uuid.UUID         `gorm:"primaryKey;default:gen_random_uuid()" json:"id"`
 	Type         ChatType          `json:"type"`
@@ -39,4 +52,16 @@ type ChatParticipant struct {
 	User     *user.User `json:"user,omitempty"`
 	Role     ChatRole   `json:"role"`
 	JoinedAt time.Time  `json:"joined_at"`
+}
+
+func (c *Chat) Validate() error {
+	if c.Type == ChatGroup && c.Name == nil {
+		return ErrNameRequired
+	}
+
+	if c.Name != nil && len(*c.Name) > 255 {
+		return ErrNameTooLong
+	}
+
+	return nil
 }
