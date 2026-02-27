@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/StradaOne/messenger/internal/handlerutil"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
@@ -68,13 +69,9 @@ func (h *Handler) GetByName(c *gin.Context) {
 }
 
 func (h *Handler) GetByUser(c *gin.Context) {
-	userID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
-		return
-	}
+	userID := handlerutil.GetUserID(c)
 
-	chats, err := h.service.GetByUser(userID.(uuid.UUID))
+	chats, err := h.service.GetByUser(userID)
 	if err != nil {
 		slog.Error("failed to get chats by user",
 			"err", err,
@@ -88,11 +85,7 @@ func (h *Handler) GetByUser(c *gin.Context) {
 }
 
 func (h *Handler) Create(c *gin.Context) {
-	userID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
-		return
-	}
+	userID := handlerutil.GetUserID(c)
 
 	var req CreateChatRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -100,7 +93,7 @@ func (h *Handler) Create(c *gin.Context) {
 		return
 	}
 
-	input := createChatRequestToInput(&req, userID.(uuid.UUID))
+	input := createChatRequestToInput(&req, userID)
 	chat, err := h.service.Create(input)
 	if err != nil {
 		slog.Error("failed to create new chat",
