@@ -16,11 +16,10 @@ const (
 
 type Handler struct {
 	service *Service
-	logger  *slog.Logger
 }
 
-func NewHandler(s *Service, l *slog.Logger) *Handler {
-	return &Handler{service: s, logger: l}
+func NewHandler(s *Service) *Handler {
+	return &Handler{service: s}
 }
 
 func (h *Handler) GetByID(c *gin.Context) {
@@ -37,7 +36,7 @@ func (h *Handler) GetByID(c *gin.Context) {
 			c.JSON(http.StatusNotFound, gin.H{})
 			return
 		}
-		h.logger.Error("failed to get chat by id",
+		slog.Error("failed to get chat by id",
 			"err", err,
 			"chat_id", id,
 		)
@@ -57,7 +56,7 @@ func (h *Handler) GetByName(c *gin.Context) {
 
 	chats, err := h.service.GetByName(name)
 	if err != nil {
-		h.logger.Error("failed to get chats by name",
+		slog.Error("failed to get chats by name",
 			"err", err,
 			"chat_name", name,
 		)
@@ -84,7 +83,7 @@ func (h *Handler) Create(c *gin.Context) {
 	input := createChatRequestToInput(&req, userID.(uuid.UUID))
 	chat, err := h.service.Create(input)
 	if err != nil {
-		h.logger.Error("failed to create new chat",
+		slog.Error("failed to create new chat",
 			"err", err,
 			"input", input,
 		)
@@ -105,7 +104,7 @@ func (h *Handler) DeleteByID(c *gin.Context) {
 
 	err = h.service.DeleteByID(id)
 	if err != nil {
-		h.logger.Error("failed to delete chat by id",
+		slog.Error("failed to delete chat by id",
 			"err", err,
 			"chat_id", id,
 		)
