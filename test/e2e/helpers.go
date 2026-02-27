@@ -27,25 +27,21 @@ func CreateJWTToken(t *testing.T, userID uuid.UUID, secret string) string {
 	return token
 }
 
+func NewTestUser(email, name, passwordHash string) user.User {
+	return user.User{
+		Email:        email,
+		Name:         name,
+		PasswordHash: passwordHash,
+	}
+}
+
 func CreateTestUsers(t *testing.T, db *gorm.DB) []user.User {
 	t.Helper()
 
 	users := []user.User{
-		{
-			Email:        "alice@example.com",
-			Name:         "Alice Johnson",
-			PasswordHash: "hash1",
-		},
-		{
-			Email:        "bob@example.com",
-			Name:         "Bob Smith",
-			PasswordHash: "hash2",
-		},
-		{
-			Email:        "alicia@example.com",
-			Name:         "Alicia Brown",
-			PasswordHash: "hash4",
-		},
+		NewTestUser("alice@example.com", "Alice Johnson", "hash1"),
+		NewTestUser("bob@example.com", "Bob Smith", "hash2"),
+		NewTestUser("alicia@example.com", "Alicia Brown", "hash4"),
 	}
 
 	for i := range users {
