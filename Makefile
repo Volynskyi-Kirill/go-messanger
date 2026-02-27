@@ -15,6 +15,8 @@ db-test-up:
 	$(DOCKER_COMPOSE_TEST) up -d
 	@echo "⏳ Waiting for database to be ready..."
 	@until $(DOCKER_COMPOSE_TEST) exec test-db pg_isready -U postgres; do sleep 1; done
+	@echo "🛠 Running migrations..."
+	go run cmd/migrate/main.go up
 
 db-test-down:
 	@echo "🛑 Stopping test database..."

@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/StradaOne/messenger/internal/chat"
 	"github.com/StradaOne/messenger/internal/user"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
@@ -52,4 +53,21 @@ func CreateTestUsers(t *testing.T, db *gorm.DB) []user.User {
 	}
 
 	return users
+}
+
+func CreateTestChat(t *testing.T, db *gorm.DB, name string, chatType chat.ChatType, creatorID uuid.UUID) chat.Chat {
+	t.Helper()
+
+	c := chat.Chat{
+		Type:      chatType,
+		Name:      &name,
+		CreatorID: creatorID,
+	}
+
+	err := db.Create(&c).Error
+	if err != nil {
+		t.Fatalf("Failed to create test chat: %v", err)
+	}
+
+	return c
 }
