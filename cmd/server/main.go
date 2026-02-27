@@ -64,6 +64,7 @@ func main() {
 		chatGroup.Use(middleware.AuthMiddleware(authService))
 		{
 			chatGroup.POST("", chatHandler.Create)
+			chatGroup.GET("/user", chatHandler.GetByUser)
 			chatGroup.GET("/:id", chatHandler.GetByID)
 			chatGroup.GET("/name/:name", chatHandler.GetByName)
 			chatGroup.DELETE("/:id", chatHandler.DeleteByID)

@@ -67,6 +67,26 @@ func (h *Handler) GetByName(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"chats": chats})
 }
 
+func (h *Handler) GetByUser(c *gin.Context) {
+	userID, exists := c.Get("user_id")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	chats, err := h.service.GetByUser(userID.(uuid.UUID))
+	if err != nil {
+		slog.Error("failed to get chats by user",
+			"err", err,
+			"user_id", userID,
+		)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": ErrMsgInternalError})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"chats": chats})
+}
+
 func (h *Handler) Create(c *gin.Context) {
 	userID, exists := c.Get("user_id")
 	if !exists {

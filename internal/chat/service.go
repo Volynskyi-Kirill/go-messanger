@@ -7,6 +7,7 @@ import (
 type ChatRepository interface {
 	FindByID(id uuid.UUID) (*Chat, error)
 	FindByName(name string) ([]*Chat, error)
+	FindByUser(id uuid.UUID) ([]*Chat, error)
 	Create(c *Chat) (*Chat, error)
 	DeleteByID(id uuid.UUID) error
 }
@@ -31,6 +32,10 @@ func (s *Service) GetByID(chatID uuid.UUID) (*Chat, error) {
 
 func (s *Service) GetByName(name string) ([]*Chat, error) {
 	return s.repo.FindByName(name)
+}
+
+func (s *Service) GetByUser(userID uuid.UUID) ([]*Chat, error) {
+	return s.repo.FindByUser(userID)
 }
 
 func (s *Service) Create(input *CreateChatInput) (*Chat, error) {

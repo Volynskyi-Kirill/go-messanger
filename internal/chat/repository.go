@@ -39,6 +39,15 @@ func (r *Repository) FindByName(name string) ([]*Chat, error) {
 	return chats, err
 }
 
+func (r *Repository) FindByUser(id uuid.UUID) ([]*Chat, error) {
+	var chats []*Chat
+	err := r.db.
+		Joins("JOIN chat_participants ON chats.id = chat_participants.chat_id").
+		Where("chat_participants.user_id = ?", id).
+		Find(&chats).Error
+	return chats, err
+}
+
 func (r *Repository) Create(c *Chat) (*Chat, error) {
 	err := r.db.Create(c).Error
 	return c, err
