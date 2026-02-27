@@ -5,15 +5,13 @@ CREATE TABLE IF NOT EXISTS messages (
     user_id UUID NOT NULL,
     content VARCHAR(1500) NOT NULL,
     edited BOOLEAN DEFAULT FALSE,
-    deleted BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW(),
+    deleted_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
     FOREIGN KEY (chat_id) REFERENCES chats(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
--- Create index on chat-id for faster lookups
-CREATE INDEX IF NOT EXISTS idx_messages_chat_id ON messages(chat_id);
 
 -- Create index on chat-id and created_at for faster lookups
 CREATE INDEX IF NOT EXISTS idx_messages_chat_created ON messages(chat_id, created_at DESC);

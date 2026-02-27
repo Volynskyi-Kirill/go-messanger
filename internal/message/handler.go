@@ -18,11 +18,7 @@ func NewHandler(service *Service) *Handler {
 }
 
 func (h *Handler) Create(c *gin.Context) {
-	userID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
-		return
-	}
+	userID, _ := c.Get("user_id")
 
 	var req CreateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -34,7 +30,7 @@ func (h *Handler) Create(c *gin.Context) {
 
 	message, err := h.service.Create(input)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
@@ -45,13 +41,13 @@ func (h *Handler) Delete(c *gin.Context) {
 	id := c.Param("id")
 	messageID, err := uuid.Parse(id)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": ErrInvalidUUIDFormatMessage})
+		c.JSON(http.StatusBadRequest, gin.H{"error": ErrInvalidUUIDFormatMessage})
 		return
 	}
 
 	err = h.service.Delete(messageID)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
@@ -65,13 +61,13 @@ func (h *Handler) GetByChatID(c *gin.Context) {
 	id := c.Param("chat_id")
 	chatID, err := uuid.Parse(id)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": ErrInvalidUUIDFormatMessage})
+		c.JSON(http.StatusBadRequest, gin.H{"error": ErrInvalidUUIDFormatMessage})
 		return
 	}
 
 	messages, err := h.service.GetByChatID(chatID)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 

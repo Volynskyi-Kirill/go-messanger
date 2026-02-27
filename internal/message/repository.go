@@ -41,7 +41,7 @@ func (r *Repository) FindByID(id uuid.UUID) (*Message, error) {
 	err := r.db.First(&m, "id = ?", id).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, nil
+			return nil, errors.New("error finding message")
 		}
 		return nil, err
 	}
