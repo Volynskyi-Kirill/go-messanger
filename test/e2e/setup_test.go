@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/StradaOne/messenger/internal/auth"
+	"github.com/StradaOne/messenger/internal/chat"
 	"github.com/StradaOne/messenger/internal/user"
 	"github.com/StradaOne/messenger/pkg/config"
 	"github.com/StradaOne/messenger/pkg/database"
@@ -21,7 +22,7 @@ import (
 
 func truncateAll(t *testing.T, db *gorm.DB) {
 	t.Helper()
-	tables := []string{"users"}
+	tables := []string{"chat_participants", "chats", "users"}
 	for _, table := range tables {
 		err := db.Exec(fmt.Sprintf("TRUNCATE TABLE %s RESTART IDENTITY CASCADE", table)).Error
 		if err != nil {
@@ -60,8 +61,12 @@ func setupTestServer(t *testing.T) (string, *gorm.DB) {
 	userService := user.NewService(userRepo)
 	authService := auth.NewService(userService, cfg.JWT.Secret, cfg.JWT.Expiry)
 
+	chatRepo := chat.NewRepository(db)
+	chatService := chat.NewService(chatRepo)
+
 	authHandler := auth.NewHandler(authService)
 	userHandler := user.NewHandler(userService)
+	chatHandler := chat.NewHandler(chatService)
 
 	router := gin.Default()
 	router.Use(middleware.CORSMiddleware())
@@ -79,6 +84,14 @@ func setupTestServer(t *testing.T) (string, *gorm.DB) {
 		{
 			userGroup.GET("/me", userHandler.GetMe)
 			userGroup.GET("/search", userHandler.Search)
+		}
+
+		chatGroup := api.Group("/chats")
+		chatGroup.Use(middleware.AuthMiddleware(authService))
+		{
+			chatGroup.POST("", chatHandler.Create)
+			chatGroup.GET("/:id", chatHandler.GetByID)
+			chatGroup.DELETE("/:id", chatHandler.DeleteByID)
 		}
 	}
 
