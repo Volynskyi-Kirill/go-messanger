@@ -7,13 +7,13 @@ vars:
 
 tasks:
   # ===== Development tasks =====
-  
+
   cm:
     desc: Create a new database migration
     cmds:
-      - migrate create -ext sql -dir migrations -seq {{.MIGRATION_NAME}}
+      - migrate create -ext sql -dir migrations {{.MIGRATION_NAME}}
     vars:
-      MIGRATION_NAME: "{{.CLI_ARGS}}"
+      MIGRATION_NAME: '{{.CLI_ARGS}}'
 
   docker-up:
     desc: Start Docker containers
@@ -45,7 +45,7 @@ tasks:
       - .env.test
     cmds:
       - echo "🐘 Starting test database..."
-      - "{{.DOCKER_COMPOSE_TEST}} up -d"
+      - '{{.DOCKER_COMPOSE_TEST}} up -d'
       - echo "⏳ Waiting for database to be ready..."
       - until {{.DOCKER_COMPOSE_TEST}} exec test-db pg_isready -U postgres; do sleep 1; done
       - echo "🛠 Running migrations..."
@@ -57,7 +57,7 @@ tasks:
       - .env.test
     cmds:
       - echo "🛑 Stopping test database..."
-      - "{{.DOCKER_COMPOSE_TEST}} down"
+      - '{{.DOCKER_COMPOSE_TEST}} down'
 
   test-e2e:
     desc: Run E2E tests (starts test DB automatically)
