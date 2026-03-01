@@ -1,0 +1,1 @@
+ALTER TABLE chat_members RENAME TO chat_participants;
