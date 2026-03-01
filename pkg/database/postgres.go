@@ -16,6 +16,7 @@ type Config struct {
 	Password string
 	DBName   string
 	SSLMode  string
+	LogMode  logger.LogLevel
 }
 
 func NewPostgresDB(cfg Config) (*gorm.DB, error) {
@@ -25,12 +26,13 @@ func NewPostgresDB(cfg Config) (*gorm.DB, error) {
 	)
 
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Info),
+		Logger: logger.Default.LogMode(cfg.LogMode),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to database: %w", err)
 	}
 
 	log.Println("✅ Connected to PostgreSQL")
+
 	return db, nil
 }

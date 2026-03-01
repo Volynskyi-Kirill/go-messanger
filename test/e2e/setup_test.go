@@ -22,7 +22,7 @@ import (
 
 func truncateAll(t *testing.T, db *gorm.DB) {
 	t.Helper()
-	tables := []string{"chat_participants", "chats", "users"}
+	tables := []string{"chat_members", "chats", "users"}
 	for _, table := range tables {
 		err := db.Exec(fmt.Sprintf("TRUNCATE TABLE %s RESTART IDENTITY CASCADE", table)).Error
 		if err != nil {
@@ -40,6 +40,7 @@ func setTestEnvData() {
 	os.Setenv("DB_PASSWORD", "postgres")
 	os.Setenv("DB_NAME", "messenger_test")
 	os.Setenv("DB_SSLMODE", "disable")
+	os.Setenv("DB_LOG_MODE", "silent")
 	os.Setenv("JWT_SECRET", jwtSecret)
 }
 

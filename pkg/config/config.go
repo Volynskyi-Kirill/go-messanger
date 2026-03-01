@@ -3,9 +3,11 @@ package config
 import (
 	"log"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/StradaOne/messenger/pkg/database"
+	"gorm.io/gorm/logger"
 )
 
 type Config struct {
@@ -40,6 +42,7 @@ func Load() *Config {
 			Password: getEnv("DB_PASSWORD", "postgres"),
 			DBName:   getEnv("DB_NAME", "messenger"),
 			SSLMode:  getEnv("DB_SSLMODE", "disable"),
+			LogMode:  parseLogMode(getEnv("DB_LOG_MODE", "info")),
 		},
 		JWT: JWTConfig{
 			Secret: getEnv("JWT_SECRET", "your-secret-key-change-this"),
@@ -53,4 +56,19 @@ func getEnv(key, defaultValue string) string {
 		return value
 	}
 	return defaultValue
+}
+
+func parseLogMode(logModeStr string) logger.LogLevel {
+	switch strings.ToLower(strings.TrimSpace(logModeStr)) {
+	case "silent":
+		return logger.Silent
+	case "error":
+		return logger.Error
+	case "warn":
+		return logger.Warn
+	case "info":
+		return logger.Info
+	default:
+		return logger.Info
+	}
 }
