@@ -331,6 +331,7 @@ func TestLeaveFromChat(t *testing.T) {
 				memberRepo.On("Update", mock.MatchedBy(func(m *ChatMember) bool {
 					return m.ChatID == chatID && m.UserID == newAdminID && m.Role == ChatAdminRole
 				})).Return(nil).Once()
+				memberRepo.On("DeleteMemberFromChat", chatID, userID).Return(nil).Once()
 			},
 			wantErr: nil,
 		},

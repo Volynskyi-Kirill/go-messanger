@@ -138,7 +138,10 @@ func (s *MemberService) LeaveFromChat(chatID uuid.UUID, userID uuid.UUID) error 
 			return err
 		}
 		member.Role = ChatAdminRole
-		return s.memberRepo.Update(member)
+		err = s.memberRepo.Update(member)
+		if err != nil {
+			return err
+		}
 	}
 
 	return s.memberRepo.DeleteMemberFromChat(chatID, userID)
