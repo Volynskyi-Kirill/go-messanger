@@ -370,3 +370,76 @@ func TestLeaveFromChat(t *testing.T) {
 		})
 	}
 }
+
+func TestPromoteToAdmin(t *testing.T) {
+	testCases := []struct {
+		testName string
+		setup    func(memberRepo *mockMemberRepo, chatRepo *mockChatRepo, chatID uuid.UUID, memberID uuid.UUID, requesterID uuid.UUID)
+		wantErr  error
+	}{
+		{
+			testName: "requester is not admin",
+			setup: func(memberRepo *mockMemberRepo, chatRepo *mockChatRepo, chatID uuid.UUID, memberID uuid.UUID, requesterID uuid.UUID) {
+				memberRepo.On("FindChatMember", chatID, requesterID).Return(&ChatMember{ChatID: chatID, UserID: requesterID, Role: ChatMemberRole}, nil).Once()
+			},
+			wantErr: ErrNotAdmin,
+		},
+		{
+			testName: "chat is not a group chat",
+			setup: func(memberRepo *mockMemberRepo, chatRepo *mockChatRepo, chatID uuid.UUID, memberID uuid.UUID, requesterID uuid.UUID) {
+				memberRepo.On("FindChatMember", chatID, requesterID).Return(&ChatMember{ChatID: chatID, UserID: requesterID, Role: ChatAdminRole}, nil).Once()
+				chatRepo.On("FindByID", chatID).Return(&Chat{ID: chatID, Type: ChatDirect}, nil).Once()
+			},
+			wantErr: ErrPromoteMemberOnlyGroupChat,
+		},
+		{
+			testName: "member is already admin",
+			setup: func(memberRepo *mockMemberRepo, chatRepo *mockChatRepo, chatID uuid.UUID, memberID uuid.UUID, requesterID uuid.UUID) {
+				memberRepo.On("FindChatMember", chatID, requesterID).Return(&ChatMember{ChatID: chatID, UserID: requesterID, Role: ChatAdminRole}, nil).Once()
+				chatRepo.On("FindByID", chatID).Return(&Chat{ID: chatID, Type: ChatGroup}, nil).Once()
+				memberRepo.On("FindChatMember", chatID, memberID).Return(&ChatMember{ChatID: chatID, UserID: memberID, Role: ChatAdminRole}, nil).Once()
+			},
+			wantErr: ErrMemberAlreadyAdmin,
+		},
+		{
+			testName: "success",
+			setup: func(memberRepo *mockMemberRepo, chatRepo *mockChatRepo, chatID uuid.UUID, memberID uuid.UUID, requesterID uuid.UUID) {
+				memberRepo.On("FindChatMember", chatID, requesterID).Return(&ChatMember{ChatID: chatID, UserID: requesterID, Role: ChatAdminRole}, nil).Once()
+				chatRepo.On("FindByID", chatID).Return(&Chat{ID: chatID, Type: ChatGroup}, nil).Once()
+				memberRepo.On("FindChatMember", chatID, memberID).Return(&ChatMember{ChatID: chatID, UserID: memberID, Role: ChatMemberRole}, nil).Once()
+				memberRepo.On("Update", mock.MatchedBy(func(m *ChatMember) bool {
+					return m.ChatID == chatID && m.UserID == memberID && m.Role == ChatAdminRole
+				})).Return(nil).Once()
+			},
+			wantErr: nil,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.testName, func(t *testing.T) {
+			memberRepo := &mockMemberRepo{}
+			chatRepo := &mockChatRepo{}
+			service := NewMemberService(memberRepo, chatRepo)
+
+			chatID := uuid.New()
+			memberID := uuid.New()
+			requesterID := uuid.New()
+
+			tc.setup(memberRepo, chatRepo, chatID, memberID, requesterID)
+
+			member, err := service.PromoteToAdmin(chatID, memberID, requesterID)
+
+			if tc.wantErr != nil {
+				assert.ErrorIs(t, err, tc.wantErr)
+				assert.Nil(t, member)
+			} else {
+				assert.NoError(t, err)
+				assert.NotNil(t, member)
+				assert.Equal(t, ChatAdminRole, member.Role)
+			}
+
+			memberRepo.AssertExpectations(t)
+			chatRepo.AssertExpectations(t)
+		})
+	}
+}

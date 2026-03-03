@@ -8,12 +8,14 @@ import (
 )
 
 var (
-	ErrRequesterNotFound     = errors.New("user who sent the request does not member of chat")
-	ErrNotAdmin              = errors.New("Not authorized. Need to be admin")
-	ErrUserAlreadyChatMember = errors.New("user already chat member")
-	ErrAddMemberToDirectChat = errors.New("can not add new member to direct chat")
-	ErrDeletingChatCreator   = errors.New("can not delete chat creator")
-	ErrLeaveFromDirectChat   = errors.New("can not leave from direct chat. You can only delete it")
+	ErrRequesterNotFound          = errors.New("user who sent the request does not member of chat")
+	ErrNotAdmin                   = errors.New("Not authorized. Need to be admin")
+	ErrUserAlreadyChatMember      = errors.New("user already chat member")
+	ErrAddMemberToDirectChat      = errors.New("can not add new member to direct chat")
+	ErrDeletingChatCreator        = errors.New("can not delete chat creator")
+	ErrLeaveFromDirectChat        = errors.New("can not leave from direct chat. You can only delete it")
+	ErrPromoteMemberOnlyGroupChat = errors.New("you can promote member only in group chats")
+	ErrMemberAlreadyAdmin         = errors.New("user already admin")
 )
 
 type MemberRepository interface {
@@ -88,7 +90,6 @@ func (s *MemberService) AddMemberToChat(input *AddMemberToChatInput, requesterID
 }
 
 func (s *MemberService) DeleteMemberFromChat(chatID uuid.UUID, memberID uuid.UUID, requesterID uuid.UUID) error {
-
 	chat, err := s.chatRepo.FindByID(chatID)
 	if err != nil {
 		return err
@@ -141,6 +142,34 @@ func (s *MemberService) LeaveFromChat(chatID uuid.UUID, userID uuid.UUID) error 
 	}
 
 	return s.memberRepo.DeleteMemberFromChat(chatID, userID)
+}
+
+func (s *MemberService) PromoteToAdmin(chatID, memberID, requesterID uuid.UUID) (*ChatMember, error) {
+	err := s.mustBeAdmin(chatID, requesterID)
+	if err != nil {
+		return nil, err
+	}
+
+	chat, err := s.chatRepo.FindByID(chatID)
+	if err != nil {
+		return nil, err
+	}
+	if chat.Type != ChatGroup {
+		return nil, ErrPromoteMemberOnlyGroupChat
+	}
+
+	member, err := s.memberRepo.FindChatMember(chatID, memberID)
+	if err != nil {
+		return nil, err
+	}
+	if member.Role == ChatAdminRole {
+		return nil, ErrMemberAlreadyAdmin
+	}
+
+	member.Role = ChatAdminRole
+	err = s.memberRepo.Update(member)
+
+	return member, err
 }
 
 func (s *MemberService) mustBeAdmin(chatID, requesterID uuid.UUID) error {
