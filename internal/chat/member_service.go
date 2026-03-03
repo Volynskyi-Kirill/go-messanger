@@ -8,14 +8,14 @@ import (
 )
 
 var (
-	ErrRequesterNotFound          = errors.New("user who sent the request does not member of chat")
-	ErrNotAdmin                   = errors.New("Not authorized. Need to be admin")
-	ErrUserAlreadyChatMember      = errors.New("user already chat member")
-	ErrAddMemberToDirectChat      = errors.New("can not add new member to direct chat")
-	ErrDeletingChatCreator        = errors.New("can not delete chat creator")
-	ErrLeaveFromDirectChat        = errors.New("can not leave from direct chat. You can only delete it")
-	ErrPromoteMemberOnlyGroupChat = errors.New("you can promote member only in group chats")
-	ErrMemberAlreadyAdmin         = errors.New("user already admin")
+	ErrRequesterNotFound          = errors.New("requester is not a member of this chat")
+	ErrNotAdmin                   = errors.New("user is not an admin")
+	ErrUserAlreadyChatMember      = errors.New("user is already a member of this chat")
+	ErrAddMemberToDirectChat      = errors.New("cannot add member to direct chat")
+	ErrDeletingChatCreator        = errors.New("cannot delete chat creator")
+	ErrLeaveFromDirectChat        = errors.New("cannot leave direct chat, you can only delete it")
+	ErrPromoteMemberOnlyGroupChat = errors.New("can only promote members in group chats")
+	ErrMemberAlreadyAdmin         = errors.New("user is already an admin")
 )
 
 type MemberRepository interface {
@@ -89,13 +89,13 @@ func (s *MemberService) AddMemberToChat(input *AddMemberToChatInput, requesterID
 	return members, nil
 }
 
-func (s *MemberService) DeleteMemberFromChat(chatID uuid.UUID, memberID uuid.UUID, requesterID uuid.UUID) error {
+func (s *MemberService) DeleteMemberFromChat(chatID uuid.UUID, userID uuid.UUID, requesterID uuid.UUID) error {
 	chat, err := s.chatRepo.FindByID(chatID)
 	if err != nil {
 		return err
 	}
 
-	if chat.CreatorID == memberID {
+	if chat.CreatorID == userID {
 		return ErrDeletingChatCreator
 	}
 
@@ -104,7 +104,7 @@ func (s *MemberService) DeleteMemberFromChat(chatID uuid.UUID, memberID uuid.UUI
 		return err
 	}
 
-	return s.memberRepo.DeleteMemberFromChat(chatID, memberID)
+	return s.memberRepo.DeleteMemberFromChat(chatID, userID)
 }
 
 func (s *MemberService) LeaveFromChat(chatID uuid.UUID, userID uuid.UUID) error {

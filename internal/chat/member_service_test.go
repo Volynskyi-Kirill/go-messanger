@@ -188,7 +188,7 @@ func TestMustBeAdmin(t *testing.T) {
 		{
 			testName: "user not found",
 			setup: func(memberRepo *mockMemberRepo, chatID uuid.UUID, requesterID uuid.UUID) {
-				memberRepo.On("FindChatMember", chatID, requesterID).Return(nil, ErrRequesterNotFound).Once()
+				memberRepo.On("FindChatMember", chatID, requesterID).Return(nil, ErrChatMemberNotFound).Once()
 			},
 			wantErr: ErrRequesterNotFound,
 		},
