@@ -44,3 +44,7 @@ func (r *memberRepository) FindChatMember(chatID uuid.UUID, userID uuid.UUID) (*
 
 	return &member, err
 }
+
+func (r *memberRepository) DeleteMemberFromChat(chatID uuid.UUID, userID uuid.UUID) error {
+	return r.db.Where("chat_id = ? AND user_id = ?", chatID, userID).Delete(&ChatMember{}).Error
+}

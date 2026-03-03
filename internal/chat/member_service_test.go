@@ -50,6 +50,11 @@ func (m *mockChatRepo) FindByID(id uuid.UUID) (*Chat, error) {
 	return chat, args.Error(1)
 }
 
+func (m *mockMemberRepo) DeleteMemberFromChat(chatID uuid.UUID, userID uuid.UUID) error {
+	args := m.Called(chatID, userID)
+	return args.Error(0)
+}
+
 func (m *mockChatRepo) FindByName(name string) ([]*Chat, error)  { return nil, nil }
 func (m *mockChatRepo) FindByUser(id uuid.UUID) ([]*Chat, error) { return nil, nil }
 func (m *mockChatRepo) Create(c *Chat) (*Chat, error)            { return nil, nil }
@@ -135,6 +140,124 @@ func TestAddMemberToChat(t *testing.T) {
 			} else {
 				assert.NoError(t, err)
 				assert.NotNil(t, members)
+			}
+
+			memberRepo.AssertExpectations(t)
+			chatRepo.AssertExpectations(t)
+		})
+	}
+}
+
+func TestMustBeAdmin(t *testing.T) {
+	testCases := []struct {
+		testName string
+		setup    func(memberRepo *mockMemberRepo, chatID uuid.UUID, requesterID uuid.UUID)
+		wantErr  error
+	}{
+		{
+			testName: "user not found",
+			setup: func(memberRepo *mockMemberRepo, chatID uuid.UUID, requesterID uuid.UUID) {
+				memberRepo.On("FindChatMember", chatID, requesterID).Return(nil, ErrRequesterNotFound).Once()
+			},
+			wantErr: ErrRequesterNotFound,
+		},
+		{
+			testName: "user not admin",
+			setup: func(memberRepo *mockMemberRepo, chatID uuid.UUID, requesterID uuid.UUID) {
+				memberRepo.On("FindChatMember", chatID, requesterID).Return(&ChatMember{ChatID: chatID, UserID: requesterID, Role: ChatMemberRole}, nil).Once()
+			},
+			wantErr: ErrNotAdmin,
+		},
+		{
+			testName: "success, user admin",
+			setup: func(memberRepo *mockMemberRepo, chatID uuid.UUID, requesterID uuid.UUID) {
+				memberRepo.On("FindChatMember", chatID, requesterID).Return(&ChatMember{ChatID: chatID, UserID: requesterID, Role: ChatAdminRole}, nil).Once()
+			},
+			wantErr: nil,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.testName, func(t *testing.T) {
+			memberRepo := &mockMemberRepo{}
+			chatRepo := &mockChatRepo{}
+			service := NewMemberService(memberRepo, chatRepo)
+
+			chatID := uuid.New()
+			requesterID := uuid.New()
+
+			tc.setup(memberRepo, chatID, requesterID)
+
+			err := service.mustBeAdmin(chatID, requesterID)
+
+			if tc.wantErr != nil {
+				assert.ErrorIs(t, err, tc.wantErr)
+			} else {
+				assert.NoError(t, err)
+			}
+
+			memberRepo.AssertExpectations(t)
+		})
+	}
+}
+
+func TestDeleteMemberFromChat(t *testing.T) {
+	testCases := []struct {
+		testName string
+		setup    func(memberRepo *mockMemberRepo, chatRepo *mockChatRepo, chatID uuid.UUID, memberID uuid.UUID, requesterID uuid.UUID)
+		wantErr  error
+	}{
+		{
+			testName: "chat not found",
+			setup: func(memberRepo *mockMemberRepo, chatRepo *mockChatRepo, chatID uuid.UUID, memberID uuid.UUID, requesterID uuid.UUID) {
+				chatRepo.On("FindByID", chatID).Return(nil, ErrChatNotFound).Once()
+			},
+			wantErr: ErrChatNotFound,
+		},
+		{
+			testName: "requester is creator",
+			setup: func(memberRepo *mockMemberRepo, chatRepo *mockChatRepo, chatID uuid.UUID, memberID uuid.UUID, requesterID uuid.UUID) {
+				chatRepo.On("FindByID", chatID).Return(&Chat{ID: chatID, Type: ChatGroup, CreatorID: requesterID}, nil).Once()
+			},
+			wantErr: ErrDeletingChatCreator,
+		},
+		{
+			testName: "requester is not admin",
+			setup: func(memberRepo *mockMemberRepo, chatRepo *mockChatRepo, chatID uuid.UUID, memberID uuid.UUID, requesterID uuid.UUID) {
+				chatRepo.On("FindByID", chatID).Return(&Chat{ID: chatID, Type: ChatGroup, CreatorID: uuid.New()}, nil).Once()
+				memberRepo.On("FindChatMember", chatID, requesterID).Return(&ChatMember{ChatID: chatID, UserID: requesterID, Role: ChatMemberRole}, nil).Once()
+			},
+			wantErr: ErrNotAdmin,
+		},
+		{
+			testName: "success",
+			setup: func(memberRepo *mockMemberRepo, chatRepo *mockChatRepo, chatID uuid.UUID, memberID uuid.UUID, requesterID uuid.UUID) {
+				chatRepo.On("FindByID", chatID).Return(&Chat{ID: chatID, Type: ChatGroup, CreatorID: uuid.New()}, nil).Once()
+				memberRepo.On("FindChatMember", chatID, requesterID).Return(&ChatMember{ChatID: chatID, UserID: requesterID, Role: ChatAdminRole}, nil).Once()
+				memberRepo.On("DeleteMemberFromChat", chatID, memberID).Return(nil).Once()
+			},
+			wantErr: nil,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.testName, func(t *testing.T) {
+			memberRepo := &mockMemberRepo{}
+			chatRepo := &mockChatRepo{}
+			service := NewMemberService(memberRepo, chatRepo)
+
+			chatID := uuid.New()
+			memberID := uuid.New()
+			requesterID := uuid.New()
+
+			tc.setup(memberRepo, chatRepo, chatID, memberID, requesterID)
+
+			err := service.DeleteMemberFromChat(chatID, memberID, requesterID)
+
+			if tc.wantErr != nil {
+				assert.ErrorIs(t, err, tc.wantErr)
+			} else {
+				assert.NoError(t, err)
 			}
 
 			memberRepo.AssertExpectations(t)
