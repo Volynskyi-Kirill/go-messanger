@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var (
@@ -45,6 +46,48 @@ func (r *memberRepository) FindChatMember(chatID uuid.UUID, userID uuid.UUID) (*
 	return &member, err
 }
 
+func (r *memberRepository) FindFirstNotAdminMember(chatID uuid.UUID) (*ChatMember, error) {
+	var member ChatMember
+
+	err := r.db.Where("chat_id = ? AND role = ?", chatID, ChatMemberRole).First(&member).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrChatMemberNotFound
+		}
+		return nil, err
+	}
+
+	return &member, err
+}
+
+func (r *memberRepository) FindAllAdmins(chatID uuid.UUID) ([]*ChatMember, error) {
+	var admins []*ChatMember
+
+	err := r.db.Where("chat_id = ? AND role = ?", chatID, ChatAdminRole).Find(&admins).Error
+
+	return admins, err
+}
+
+func (r *memberRepository) GetAmountChatMembers(chatID uuid.UUID) (int64, error) {
+	var amount int64
+
+	err := r.db.Model(&ChatMember{}).Where("chat_id = ?", chatID).Count(&amount).Error
+
+	return amount, err
+}
+
+func (r *memberRepository) Update(m *ChatMember) error {
+	return r.db.Save(m).Error
+}
+
+// TODO: Delete? don't need it?
+func (r *memberRepository) PromoteMemberToAdmin(chatID, memberID uuid.UUID) (*ChatMember, error) {
+	var member ChatMember
+
+	err := r.db.Model(&member).Clauses(clause.Returning{}).Where("chat_id = ? AND user_id = ?", chatID, memberID).Update("role", ChatAdminRole).Error
+
+	return &member, err
+}
 func (r *memberRepository) DeleteMemberFromChat(chatID uuid.UUID, userID uuid.UUID) error {
 	return r.db.Where("chat_id = ? AND user_id = ?", chatID, userID).Delete(&ChatMember{}).Error
 }

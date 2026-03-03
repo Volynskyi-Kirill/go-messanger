@@ -7,10 +7,23 @@ import (
 	"github.com/google/uuid"
 )
 
+var (
+	ErrRequesterNotFound     = errors.New("user who sent the request does not member of chat")
+	ErrNotAdmin              = errors.New("Not authorized. Need to be admin")
+	ErrUserAlreadyChatMember = errors.New("user already chat member")
+	ErrAddMemberToDirectChat = errors.New("can not add new member to direct chat")
+	ErrDeletingChatCreator   = errors.New("can not delete chat creator")
+	ErrLeaveFromDirectChat   = errors.New("can not leave from direct chat. You can only delete it")
+)
+
 type MemberRepository interface {
 	AddMemberToChat(m *ChatMember) error
 	FindChatMembers(chatID uuid.UUID) ([]*ChatMember, error)
 	FindChatMember(chatID uuid.UUID, userID uuid.UUID) (*ChatMember, error)
+	FindAllAdmins(chatID uuid.UUID) ([]*ChatMember, error)
+	FindFirstNotAdminMember(chatID uuid.UUID) (*ChatMember, error)
+	GetAmountChatMembers(chatID uuid.UUID) (int64, error)
+	Update(m *ChatMember) error
 	DeleteMemberFromChat(chatID uuid.UUID, userID uuid.UUID) error
 }
 
@@ -30,14 +43,6 @@ type AddMemberToChatInput struct {
 	ChatID uuid.UUID
 	UserID uuid.UUID
 }
-
-var (
-	ErrRequesterNotFound     = errors.New("user who sent the request does not member of chat")
-	ErrNotAdmin              = errors.New("Not authorized. Need to be admin")
-	ErrUserAlreadyChatMember = errors.New("user already chat member")
-	ErrAddMemberToDirectChat = errors.New("can not add new member to direct chat")
-	ErrDeletingChatCreator   = errors.New("can not delete chat creator")
-)
 
 func (s *MemberService) AddMemberToChat(input *AddMemberToChatInput, requesterID uuid.UUID) ([]*ChatMember, error) {
 	chat, err := s.chatRepo.FindByID(input.ChatID)
@@ -102,7 +107,40 @@ func (s *MemberService) DeleteMemberFromChat(chatID uuid.UUID, memberID uuid.UUI
 }
 
 func (s *MemberService) LeaveFromChat(chatID uuid.UUID, userID uuid.UUID) error {
-	return nil
+	chat, err := s.chatRepo.FindByID(chatID)
+	if err != nil {
+		return err
+	}
+	if chat.Type == ChatDirect {
+		return ErrLeaveFromDirectChat
+	}
+
+	amountChatMembers, err := s.memberRepo.GetAmountChatMembers(chatID)
+	if err != nil {
+		return err
+	}
+	if amountChatMembers == 1 {
+		err := s.memberRepo.DeleteMemberFromChat(chatID, userID)
+		if err != nil {
+			return err
+		}
+		return s.chatRepo.DeleteByID(chatID)
+	}
+
+	admins, err := s.memberRepo.FindAllAdmins(chatID)
+	if err != nil {
+		return err
+	}
+	if len(admins) == 1 && admins[0].UserID == userID {
+		member, err := s.memberRepo.FindFirstNotAdminMember(chatID)
+		if err != nil {
+			return err
+		}
+		member.Role = ChatAdminRole
+		return s.memberRepo.Update(member)
+	}
+
+	return s.memberRepo.DeleteMemberFromChat(chatID, userID)
 }
 
 func (s *MemberService) mustBeAdmin(chatID, requesterID uuid.UUID) error {
