@@ -39,12 +39,23 @@ func (r *Repository) FindByName(name string) ([]*Chat, error) {
 	return chats, err
 }
 
-func (r *Repository) FindByUser(id uuid.UUID) ([]*Chat, error) {
+func (r *Repository) FindByUser(userID uuid.UUID, query string) ([]*Chat, error) {
 	var chats []*Chat
+	searchTerm := "%" + query + "%"
+
 	err := r.db.
-		Joins("JOIN chat_members ON chats.id = chat_members.chat_id").
-		Where("chat_members.user_id = ?", id).
+		Joins("JOIN chat_members AS my_membership ON my_membership.chat_id = chats.id").
+		Where("my_membership.user_id = ?", userID).
+		Joins("LEFT JOIN chat_members AS other_member ON other_member.chat_id = chats.id AND other_member.user_id != ?", userID).
+		Joins("LEFT JOIN users AS interlocutor ON interlocutor.id = other_member.user_id").
+		Where(
+			r.db.Where("chats.type = ? AND chats.name ILIKE ?", ChatGroup, searchTerm).
+				Or("chats.type = ? AND interlocutor.name ILIKE ?", ChatDirect, searchTerm),
+		).
+		Group("chats.id").
+		Order("chats.updated_at DESC").
 		Find(&chats).Error
+
 	return chats, err
 }
 

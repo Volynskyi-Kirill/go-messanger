@@ -24,7 +24,7 @@ func NewHandler(s *Service) *Handler {
 }
 
 func (h *Handler) GetByID(c *gin.Context) {
-	idStr := c.Param("id")
+	idStr := c.Param("chat_id")
 	id, err := uuid.Parse(idStr)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": ErrMsgInvalidUuid})
@@ -114,7 +114,7 @@ func (h *Handler) Create(c *gin.Context) {
 }
 
 func (h *Handler) DeleteByID(c *gin.Context) {
-	idStr := c.Param("id")
+	idStr := c.Param("chat_id")
 	id, err := uuid.Parse(idStr)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": ErrMsgInvalidUuid})

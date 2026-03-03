@@ -68,9 +68,9 @@ func main() {
 		{
 			chatsGroup.POST("", chatHandler.Create)
 			chatsGroup.GET("/user", chatHandler.SearchByUser)
-			chatsGroup.GET("/:id", chatHandler.GetByID)
+			chatsGroup.GET("/:chat_id", chatHandler.GetByID)
 			chatsGroup.GET("/name/:name", chatHandler.GetByName)
-			chatsGroup.DELETE("/:id", chatHandler.DeleteByID)
+			chatsGroup.DELETE("/:chat_id", chatHandler.DeleteByID)
 
 			chatsGroup.POST("/:chat_id/members", memberHandler.AddMember)
 			chatsGroup.DELETE("/:chat_id/members/:user_id", memberHandler.DeleteMember)
