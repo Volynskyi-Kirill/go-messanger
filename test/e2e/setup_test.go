@@ -91,8 +91,8 @@ func setupTestServer(t *testing.T) (string, *gorm.DB) {
 		chatGroup.Use(middleware.AuthMiddleware(authService))
 		{
 			chatGroup.POST("", chatHandler.Create)
-			chatGroup.GET("/:id", chatHandler.GetByID)
-			chatGroup.DELETE("/:id", chatHandler.DeleteByID)
+			chatGroup.GET("/:chat_id", chatHandler.GetByID)
+			chatGroup.DELETE("/:chat_id", chatHandler.DeleteByID)
 		}
 	}
 
