@@ -121,6 +121,7 @@ func (s *MemberService) LeaveFromChat(chatID uuid.UUID, userID uuid.UUID) error 
 		return err
 	}
 	if amountChatMembers == 1 {
+		//TODO: transaction? (later)
 		err := s.memberRepo.DeleteMemberFromChat(chatID, userID)
 		if err != nil {
 			return err

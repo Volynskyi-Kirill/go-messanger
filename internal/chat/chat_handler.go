@@ -68,10 +68,11 @@ func (h *Handler) GetByName(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"chats": chats})
 }
 
-func (h *Handler) GetByUser(c *gin.Context) {
+func (h *Handler) SearchByUser(c *gin.Context) {
 	userID := handlerutil.GetUserID(c)
+	query := c.Query("q")
 
-	chats, err := h.service.GetByUser(userID)
+	chats, err := h.service.SearchByUser(userID, query)
 	if err != nil {
 		slog.Error("failed to get chats by user",
 			"err", err,

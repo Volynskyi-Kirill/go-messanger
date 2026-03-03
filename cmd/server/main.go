@@ -28,14 +28,17 @@ func main() {
 
 	userRepo := user.NewRepository(db)
 	chatRepo := chat.NewRepository(db)
+	memberRepo := chat.NewMemberRepository(db)
 
 	userService := user.NewService(userRepo)
 	authService := auth.NewService(userService, cfg.JWT.Secret, cfg.JWT.Expiry)
 	chatService := chat.NewService(chatRepo)
+	memberService := chat.NewMemberService(memberRepo, chatRepo)
 
 	authHandler := auth.NewHandler(authService)
 	userHandler := user.NewHandler(userService)
 	chatHandler := chat.NewHandler(chatService)
+	memberHandler := chat.NewMemberHandler(memberService)
 
 	router := gin.Default()
 	router.Use(middleware.CORSMiddleware())
@@ -60,14 +63,19 @@ func main() {
 			userGroup.GET("/search", userHandler.Search)
 		}
 
-		chatGroup := api.Group("/chat")
-		chatGroup.Use(middleware.AuthMiddleware(authService))
+		chatsGroup := api.Group("/chats")
+		chatsGroup.Use(middleware.AuthMiddleware(authService))
 		{
-			chatGroup.POST("", chatHandler.Create)
-			chatGroup.GET("/user", chatHandler.GetByUser)
-			chatGroup.GET("/:id", chatHandler.GetByID)
-			chatGroup.GET("/name/:name", chatHandler.GetByName)
-			chatGroup.DELETE("/:id", chatHandler.DeleteByID)
+			chatsGroup.POST("", chatHandler.Create)
+			chatsGroup.GET("/user", chatHandler.SearchByUser)
+			chatsGroup.GET("/:id", chatHandler.GetByID)
+			chatsGroup.GET("/name/:name", chatHandler.GetByName)
+			chatsGroup.DELETE("/:id", chatHandler.DeleteByID)
+
+			chatsGroup.POST("/:chat_id/members", memberHandler.AddMember)
+			chatsGroup.DELETE("/:chat_id/members/:user_id", memberHandler.DeleteMember)
+			chatsGroup.POST("/:chat_id/leave", memberHandler.Leave)
+			chatsGroup.POST("/:chat_id/members/:user_id/promote", memberHandler.Promote)
 		}
 	}
 
