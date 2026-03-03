@@ -246,9 +246,9 @@ func TestDeleteMemberFromChat(t *testing.T) {
 			wantErr: ErrChatNotFound,
 		},
 		{
-			testName: "requester is creator",
+			testName: "cannot delete chat creator",
 			setup: func(memberRepo *mockMemberRepo, chatRepo *mockChatRepo, chatID uuid.UUID, memberID uuid.UUID, requesterID uuid.UUID) {
-				chatRepo.On("FindByID", chatID).Return(&Chat{ID: chatID, Type: ChatGroup, CreatorID: requesterID}, nil).Once()
+				chatRepo.On("FindByID", chatID).Return(&Chat{ID: chatID, Type: ChatGroup, CreatorID: memberID}, nil).Once()
 			},
 			wantErr: ErrDeletingChatCreator,
 		},

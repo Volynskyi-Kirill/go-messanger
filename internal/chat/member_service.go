@@ -95,7 +95,7 @@ func (s *MemberService) DeleteMemberFromChat(chatID uuid.UUID, memberID uuid.UUI
 		return err
 	}
 
-	if chat.CreatorID == requesterID {
+	if chat.CreatorID == memberID {
 		return ErrDeletingChatCreator
 	}
 
