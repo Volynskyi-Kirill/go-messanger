@@ -84,12 +84,12 @@ func main() {
 
 	//testing send message to broker
 	//TODO: replace with init and start notification service from task-b
-	slog.Info("calling CreateMessage")
-	conn, ch, err := broker.Connect(cfg.Broker.Url)
+	conn, ch, err := broker.Connect(cfg.Broker.URL)
 	if err != nil {
 		slog.Error("Failed to connect to RabbitMQ",
 			"err", err,
 		)
+		os.Exit(1)
 	}
 	defer conn.Close()
 	defer ch.Close()

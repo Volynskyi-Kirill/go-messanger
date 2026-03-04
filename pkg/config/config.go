@@ -27,7 +27,7 @@ type JWTConfig struct {
 }
 
 type BrokerConfig struct {
-	Url string
+	URL string
 }
 
 func Load() *Config {
@@ -54,7 +54,7 @@ func Load() *Config {
 			Expiry: jwtExpiry,
 		},
 		Broker: BrokerConfig{
-			Url: getEnv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/"),
+			URL: getEnv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/"),
 		},
 	}
 }
