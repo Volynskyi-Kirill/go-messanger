@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"log/slog"
 	"os"
@@ -8,7 +9,9 @@ import (
 
 	"github.com/StradaOne/messenger/internal/auth"
 	"github.com/StradaOne/messenger/internal/chat"
+	"github.com/StradaOne/messenger/internal/message"
 	"github.com/StradaOne/messenger/internal/user"
+	"github.com/StradaOne/messenger/pkg/broker"
 	"github.com/StradaOne/messenger/pkg/config"
 	"github.com/StradaOne/messenger/pkg/database"
 	"github.com/StradaOne/messenger/pkg/middleware"
@@ -78,6 +81,22 @@ func main() {
 			chatsGroup.POST("/:chat_id/members/:user_id/promote", memberHandler.Promote)
 		}
 	}
+
+	//testing send message to broker
+	//TODO: replace with init and start notification service from task-b
+	slog.Info("calling CreateMessage")
+	conn, ch, err := broker.Connect(cfg.Broker.Url)
+	if err != nil {
+		slog.Error("Failed to connect to RabbitMQ",
+			"err", err,
+		)
+	}
+	defer conn.Close()
+	defer ch.Close()
+
+	producer := message.NewProducer(ch)
+	messageService := message.NewService(*producer)
+	messageService.CreateMessage(context.Background())
 
 	log.Printf("🚀 Server starting on port %s\n", cfg.Server.Port)
 	if err := router.Run(":" + cfg.Server.Port); err != nil {

@@ -14,6 +14,10 @@ type Service struct {
 	producer Producer
 }
 
+func NewService(p Producer) *Service {
+	return &Service{producer: p}
+}
+
 // TODO merge with task-b (for now mock)
 func (s *Service) CreateMessage(ctx context.Context) (*Message, error) {
 	// msg, err := s.repo.Create(...)

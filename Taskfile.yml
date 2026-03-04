@@ -8,6 +8,11 @@ vars:
 tasks:
   # ===== Development tasks =====
 
+  run:
+    desc: Run server
+    cmds:
+      - go run cmd/server/main.go
+
   cm:
     desc: Create a new database migration
     cmds:

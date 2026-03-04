@@ -39,6 +39,8 @@ func (p *Producer) PublishMessageCreated(ctx context.Context, event notification
 		return fmt.Errorf("error while publishing message in producer: %w", err)
 	}
 
-	slog.Info("Published message.created event for message %s", event.MessageID)
+	slog.Info("Published message.created event for message",
+		"messageID", event.MessageID,
+	)
 	return nil
 }
