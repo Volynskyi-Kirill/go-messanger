@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS messages (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     chat_id UUID NOT NULL,
     user_id UUID NOT NULL,
-    content VARCHAR(1500) NOT NULL,
+    text VARCHAR(1500) NOT NULL,
     edited BOOLEAN DEFAULT FALSE,
     deleted_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT NOW(),

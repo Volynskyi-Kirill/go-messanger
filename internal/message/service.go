@@ -14,9 +14,9 @@ type MessageRepository interface {
 }
 
 type MessageInput struct {
-	ChatID  uuid.UUID `json:"chat_id" `
-	UserID  uuid.UUID `json:"user_id"`
-	Content string    `json:"content"`
+	ChatID uuid.UUID `json:"chat_id" `
+	UserID uuid.UUID `json:"user_id"`
+	Text   string    `json:"text"`
 }
 
 type Service struct {
@@ -29,9 +29,9 @@ func NewService(repo MessageRepository) *Service {
 
 func (s *Service) Create(input *MessageInput) (*Message, error) {
 	m := &Message{
-		ChatID:  input.ChatID,
-		UserID:  input.UserID,
-		Content: input.Content,
+		ChatID: input.ChatID,
+		UserID: input.UserID,
+		Text:   input.Text,
 	}
 
 	m, err := s.repo.Create(m)
