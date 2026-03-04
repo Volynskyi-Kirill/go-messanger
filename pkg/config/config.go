@@ -14,6 +14,7 @@ type Config struct {
 	Server   ServerConfig
 	Database database.Config
 	JWT      JWTConfig
+	Broker   BrokerConfig
 }
 
 type ServerConfig struct {
@@ -23,6 +24,10 @@ type ServerConfig struct {
 type JWTConfig struct {
 	Secret string
 	Expiry time.Duration
+}
+
+type BrokerConfig struct {
+	Url string
 }
 
 func Load() *Config {
@@ -47,6 +52,9 @@ func Load() *Config {
 		JWT: JWTConfig{
 			Secret: getEnv("JWT_SECRET", "your-secret-key-change-this"),
 			Expiry: jwtExpiry,
+		},
+		Broker: BrokerConfig{
+			Url: getEnv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/"),
 		},
 	}
 }
