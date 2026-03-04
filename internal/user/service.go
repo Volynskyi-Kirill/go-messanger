@@ -6,11 +6,20 @@ import (
 	"github.com/google/uuid"
 )
 
-type Service struct {
-	repo *Repository
+type UserRepository interface {
+	FindByID(id uuid.UUID) (*User, error)
+	Create(u *User) (*User, error)
+	FindByEmail(email string) (*User, error)
+	SearchByName(name string) ([]*User, error)
+	SearchByEmail(email string) ([]*User, error)
+	Update(u *User) error
 }
 
-func NewService(repo *Repository) *Service {
+type Service struct {
+	repo UserRepository
+}
+
+func NewService(repo UserRepository) *Service {
 	return &Service{repo: repo}
 }
 
@@ -59,6 +68,9 @@ func (s *Service) UpdateProfile(userID uuid.UUID, name string) (*User, error) {
 func (s *Service) SearchByName(name string) ([]*User, error) {
 	if len(name) < 2 {
 		return nil, errors.New("search query too short (minimum 2 characters)")
+	}
+	if len(name) > 256 {
+		return nil, errors.New("search query too long (maximum 255 characters)")
 	}
 	return s.repo.SearchByName(name)
 }

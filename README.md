@@ -38,3 +38,68 @@ go run cmd/server/main.go
 ```bash
 curl http://localhost:8080/health
 ```
+
+## 📋 Доступные команды
+
+Проект использует [Task](https://taskfile.dev/) для управления задачами. Установите Task, если еще не установлен:
+
+```bash
+# macOS
+brew install go-task/tap/go-task
+
+# Linux
+sh -c "$(curl --location https://taskfile.dev/install.sh)" -- -d -b ~/.local/bin
+
+# или через go
+go install github.com/go-task/task/v3/cmd/task@latest
+```
+
+### Миграции
+
+```bash
+# Создать новую миграцию
+task cm -- create_users
+
+# Применить миграции
+go run cmd/migrate/main.go up
+
+# Откатить последнюю миграцию
+go run cmd/migrate/main.go down
+```
+
+### Docker контейнеры
+
+```bash
+# Запустить контейнеры (PostgreSQL)
+task docker-up
+
+# Остановить контейнеры
+task docker-down
+
+# Удалить контейнеры и volumes (очистка БД)
+task docker-clean
+```
+
+### Тестирование
+
+```bash
+# Запустить unit-тесты
+task test-unit
+
+# Запустить E2E тесты (автоматически запускает тестовую БД)
+task test-e2e
+
+# Запустить все тесты
+task test-all
+
+# Управление тестовой БД вручную
+task db-test-up      # Запустить тестовую БД
+task db-test-down    # Остановить тестовую БД
+```
+
+### Список всех команд
+
+```bash
+# Показать все доступные команды
+task --list
+```
