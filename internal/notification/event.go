@@ -1,8 +1,19 @@
 package notification
 
+import "github.com/google/uuid"
+
 type MessageCreatedEvent struct {
 	MessageID string `json:"message_id"`
 	ChatID    string `json:"chat_id"`
 	SenderID  string `json:"sender_id"`
-	Content   string `json:"content"`
+	Text      string `json:"text"`
+}
+
+func NewMessageCreatedEvent(messageID, chatID, senderID uuid.UUID, text string) MessageCreatedEvent {
+	return MessageCreatedEvent{
+		MessageID: messageID.String(),
+		ChatID:    chatID.String(),
+		SenderID:  senderID.String(),
+		Text:   text,
+	}
 }

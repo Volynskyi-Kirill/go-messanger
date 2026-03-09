@@ -43,12 +43,7 @@ func (s *Service) Create(ctx context.Context, input *MessageInput) (*Message, er
 		return nil, errors.New("error creating message")
 	}
 
-	event := notification.MessageCreatedEvent{
-		MessageID: m.ID.String(),
-		ChatID:    m.ChatID.String(),
-		SenderID:  m.UserID.String(),
-		Content:   m.Text,
-	}
+	event := notification.NewMessageCreatedEvent(m.ID, m.ChatID, m.UserID, m.Text)
 	if err := s.producer.PublishMessageCreated(ctx, event); err != nil {
 		slog.Error("Failed to publish notification event",
 			"err", err,
