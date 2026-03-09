@@ -13,17 +13,22 @@ type ChatRepository interface {
 }
 
 type CreateChatInput struct {
-	Type      ChatType  `json:"type"`
-	Name      *string   `json:"name"`
-	CreatorID uuid.UUID `json:"creator_id"`
+	Type          ChatType   `json:"type"`
+	Name          *string    `json:"name"`
+	CreatorID     uuid.UUID  `json:"creator_id"`
+	ParticipantID *uuid.UUID `json:"participant_id"`
 }
 
 type Service struct {
-	repo ChatRepository
+	repo       ChatRepository
+	memberRepo MemberRepository
 }
 
-func NewService(repo ChatRepository) *Service {
-	return &Service{repo: repo}
+func NewService(repo ChatRepository, memberRepo MemberRepository) *Service {
+	return &Service{
+		repo:       repo,
+		memberRepo: memberRepo,
+	}
 }
 
 func (s *Service) GetByID(chatID uuid.UUID) (*Chat, error) {
@@ -45,15 +50,56 @@ func (s *Service) Create(input *CreateChatInput) (*Chat, error) {
 		CreatorID: input.CreatorID,
 	}
 
-	//TODO: if direct - add 2 users to chat_members
-	//TODO: if group - add owner and promote to admin to chat_members
-
 	err := c.Validate()
 	if err != nil {
 		return nil, err
 	}
 
-	return s.repo.Create(c)
+	if c.Type == ChatDirect {
+		if input.ParticipantID == nil {
+			return nil, ErrParticipantRequired
+		}
+		if *input.ParticipantID == input.CreatorID {
+			return nil, ErrCannotCreateDirectChatWithSelf
+		}
+	}
+
+	createdChat, err := s.repo.Create(c)
+	if err != nil {
+		return nil, err
+	}
+
+	//TODO: will be changed in 7-10 task? (fow now: if direct: add 2 members, if admin - add 1 and promote to admin)
+	if c.Type == ChatDirect {
+		creatorMember := &ChatMember{
+			ChatID: createdChat.ID,
+			UserID: input.CreatorID,
+			Role:   ChatMemberRole,
+		}
+		if err := s.memberRepo.AddMemberToChat(creatorMember); err != nil {
+			return nil, err
+		}
+
+		participantMember := &ChatMember{
+			ChatID: createdChat.ID,
+			UserID: *input.ParticipantID,
+			Role:   ChatMemberRole,
+		}
+		if err := s.memberRepo.AddMemberToChat(participantMember); err != nil {
+			return nil, err
+		}
+	} else if c.Type == ChatGroup {
+		ownerMember := &ChatMember{
+			ChatID: createdChat.ID,
+			UserID: input.CreatorID,
+			Role:   ChatAdminRole,
+		}
+		if err := s.memberRepo.AddMemberToChat(ownerMember); err != nil {
+			return nil, err
+		}
+	}
+
+	return createdChat, nil
 }
 
 func (s *Service) DeleteByID(chatID uuid.UUID) error {
