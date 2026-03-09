@@ -26,8 +26,8 @@ func (p *Producer) PublishMessageCreated(ctx context.Context, event notification
 	}
 
 	err = p.channel.PublishWithContext(ctx,
-		"",
-		broker.QueueName,
+		broker.ExchangeName,
+		"message.created",
 		false,
 		false,
 		amqp.Publishing{

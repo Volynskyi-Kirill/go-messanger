@@ -7,7 +7,10 @@ import (
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
-const QueueName = "notifications"
+const (
+	ExchangeName = "messenger"
+	QueueName    = "notifications"
+)
 
 func Connect(url string) (*amqp.Connection, *amqp.Channel, error) {
 	conn, err := amqp.Dial(url)
@@ -21,8 +24,16 @@ func Connect(url string) (*amqp.Connection, *amqp.Channel, error) {
 		return nil, nil, fmt.Errorf("Error while opening amqp connection channel: %w", err)
 	}
 
-	_, err = ch.QueueDeclare(
-		QueueName,
+	defer func() {
+		if err != nil {
+			conn.Close()
+			ch.Close()
+		}
+	}()
+
+	err = ch.ExchangeDeclare(
+		ExchangeName,
+		"topic",
 		true,
 		false,
 		false,
@@ -30,9 +41,24 @@ func Connect(url string) (*amqp.Connection, *amqp.Channel, error) {
 		nil,
 	)
 	if err != nil {
-		conn.Close()
-		ch.Close()
+		return nil, nil, fmt.Errorf("Error while declaring amqp exchange: %w", err)
+	}
+
+	_, err = ch.QueueDeclare(QueueName, true, false, false, false, nil)
+	if err != nil {
 		return nil, nil, fmt.Errorf("Error while declaring amqp queue: %w", err)
+	}
+
+	err = ch.QueueBind(
+		QueueName,
+		"message.*",
+		ExchangeName,
+		false,
+		nil,
+	)
+
+	if err != nil {
+		return nil, nil, fmt.Errorf("Error while declaring binding queue to exchange: %w", err)
 	}
 
 	slog.Info("Connected to RabbitMQ")
