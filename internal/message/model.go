@@ -12,6 +12,7 @@ type Message struct {
 	ChatID    uuid.UUID      `json:"chat_id"`
 	UserID    uuid.UUID      `json:"user_id"`
 	Text      string         `json:"text"`
+	IsRead    bool           `json:"is_read"`
 	Edited    bool           `json:"edited"`
 	DeletedAt gorm.DeletedAt `json:"deleted_at"`
 	CreatedAt time.Time      `json:"created_at"`
