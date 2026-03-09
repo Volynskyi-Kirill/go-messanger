@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 
+	"github.com/StradaOne/messenger/internal/chat"
 	"github.com/StradaOne/messenger/internal/notification"
 	"github.com/google/uuid"
 )
@@ -23,12 +24,13 @@ type MessageInput struct {
 }
 
 type Service struct {
-	repo     MessageRepository
-	producer Producer
+	repo       MessageRepository
+	memberRepo chat.MemberRepository
+	producer   Producer
 }
 
-func NewService(repo MessageRepository, p Producer) *Service {
-	return &Service{repo: repo, producer: p}
+func NewService(repo MessageRepository, p Producer, memberRepo chat.MemberRepository) *Service {
+	return &Service{repo: repo, producer: p, memberRepo: memberRepo}
 }
 
 func (s *Service) Create(ctx context.Context, input *MessageInput) (*Message, error) {

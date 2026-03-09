@@ -26,7 +26,7 @@ docker-compose up -d postgres
 docker-compose ps
 cp .env.example .env
 go mod download
-go run cmd/migrate/main.go up
+go run cmd/migrate-cli/main.go up
 ```
 
 ### Запустить сервер
@@ -60,12 +60,14 @@ go install github.com/go-task/task/v3/cmd/task@latest
 # Создать новую миграцию
 task cm -- create_users
 
-# Применить миграции
-go run cmd/migrate/main.go up
+# Применить миграции (через golang-migrate)
+go run cmd/migrate-cli/main.go up
 
 # Откатить последнюю миграцию
-go run cmd/migrate/main.go down
+go run cmd/migrate-cli/main.go down
 ```
+
+`cmd/migrate/main.go` сохранен для обратной совместимости.
 
 ### Docker контейнеры
 

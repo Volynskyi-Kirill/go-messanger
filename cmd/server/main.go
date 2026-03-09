@@ -47,7 +47,7 @@ func main() {
 	userService := user.NewService(userRepo)
 	authService := auth.NewService(userService, cfg.JWT.Secret, cfg.JWT.Expiry)
 	producer := message.NewProducer(ch)
-	messageService := message.NewService(messageRepo, *producer)
+	messageService := message.NewService(messageRepo, *producer, memberRepo)
 	chatService := chat.NewService(chatRepo, memberRepo)
 	memberService := chat.NewMemberService(memberRepo, chatRepo)
 

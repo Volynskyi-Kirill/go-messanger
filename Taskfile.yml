@@ -54,7 +54,7 @@ tasks:
       - echo "⏳ Waiting for database to be ready..."
       - until {{.DOCKER_COMPOSE_TEST}} exec test-db pg_isready -U postgres; do sleep 1; done
       - echo "🛠 Running migrations..."
-      - go run cmd/migrate/main.go up
+      - go run cmd/migrate-cli/main.go up
 
   db-test-down:
     desc: Stop test database
