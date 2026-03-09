@@ -24,8 +24,10 @@ func (e *ValidationError) Error() string {
 }
 
 var (
-	ErrNameRequired = &ValidationError{Message: "chat name is required for group chat"}
-	ErrNameTooLong  = &ValidationError{Message: "chat name must be 255 characters or less"}
+	ErrNameRequired                   = &ValidationError{Message: "chat name is required for group chat"}
+	ErrNameTooLong                    = &ValidationError{Message: "chat name must be 255 characters or less"}
+	ErrParticipantRequired            = &ValidationError{Message: "participant_id is required for direct chat"}
+	ErrCannotCreateDirectChatWithSelf = &ValidationError{Message: "cannot create direct chat with yourself"}
 )
 
 type Chat struct {

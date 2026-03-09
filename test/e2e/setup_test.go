@@ -63,7 +63,8 @@ func setupTestServer(t *testing.T) (string, *gorm.DB) {
 	authService := auth.NewService(userService, cfg.JWT.Secret, cfg.JWT.Expiry)
 
 	chatRepo := chat.NewRepository(db)
-	chatService := chat.NewService(chatRepo)
+	memberRepo := chat.NewMemberRepository(db)
+	chatService := chat.NewService(chatRepo, memberRepo)
 
 	authHandler := auth.NewHandler(authService)
 	userHandler := user.NewHandler(userService)
