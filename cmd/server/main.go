@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"log"
 	"log/slog"
 	"os"
@@ -29,17 +28,32 @@ func main() {
 		log.Fatal("Failed to connect to database:", err)
 	}
 
+	//TODO: add start notification service from task-b
+	conn, ch, err := broker.Connect(cfg.Broker.URL)
+	if err != nil {
+		slog.Error("Failed to connect to RabbitMQ",
+			"err", err,
+		)
+		os.Exit(1)
+	}
+	defer conn.Close()
+	defer ch.Close()
+
 	userRepo := user.NewRepository(db)
+	messageRepo := message.NewRepository(db)
 	chatRepo := chat.NewRepository(db)
 	memberRepo := chat.NewMemberRepository(db)
 
 	userService := user.NewService(userRepo)
 	authService := auth.NewService(userService, cfg.JWT.Secret, cfg.JWT.Expiry)
+	producer := message.NewProducer(ch)
+	messageService := message.NewService(messageRepo, *producer)
 	chatService := chat.NewService(chatRepo)
 	memberService := chat.NewMemberService(memberRepo, chatRepo)
 
 	authHandler := auth.NewHandler(authService)
 	userHandler := user.NewHandler(userService)
+	messageHandler := message.NewHandler(messageService)
 	chatHandler := chat.NewHandler(chatService)
 	memberHandler := chat.NewMemberHandler(memberService)
 
@@ -66,7 +80,15 @@ func main() {
 			userGroup.GET("/search", userHandler.Search)
 		}
 
-		chatsGroup := api.Group("/chats")
+		messagesGroup := api.Group("/message")
+		messagesGroup.Use(middleware.AuthMiddleware(authService))
+		{
+			messagesGroup.POST("", messageHandler.Create)
+			messagesGroup.GET("/:chat_id", messageHandler.GetByChatID)
+			messagesGroup.DELETE("/:id", messageHandler.Delete)
+		}
+
+		chatsGroup := api.Group("/chat")
 		chatsGroup.Use(middleware.AuthMiddleware(authService))
 		{
 			chatsGroup.POST("", chatHandler.Create)
@@ -81,22 +103,6 @@ func main() {
 			chatsGroup.POST("/:chat_id/members/:user_id/promote", memberHandler.Promote)
 		}
 	}
-
-	//testing send message to broker
-	//TODO: replace with init and start notification service from task-b
-	conn, ch, err := broker.Connect(cfg.Broker.URL)
-	if err != nil {
-		slog.Error("Failed to connect to RabbitMQ",
-			"err", err,
-		)
-		os.Exit(1)
-	}
-	defer conn.Close()
-	defer ch.Close()
-
-	producer := message.NewProducer(ch)
-	messageService := message.NewService(*producer)
-	messageService.CreateMessage(context.Background())
 
 	log.Printf("🚀 Server starting on port %s\n", cfg.Server.Port)
 	if err := router.Run(":" + cfg.Server.Port); err != nil {

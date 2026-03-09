@@ -11,7 +11,7 @@ type Message struct {
 	ID        uuid.UUID      `gorm:"type:uuid;primary_key;default:gen_random_uuid()"  json:"id"`
 	ChatID    uuid.UUID      `json:"chat_id"`
 	UserID    uuid.UUID      `json:"user_id"`
-	Content   string         `json:"content"`
+	Text      string         `json:"text"`
 	Edited    bool           `json:"edited"`
 	DeletedAt gorm.DeletedAt `json:"deleted_at"`
 	CreatedAt time.Time      `json:"created_at"`

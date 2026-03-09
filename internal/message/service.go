@@ -2,42 +2,52 @@ package message
 
 import (
 	"context"
+	"errors"
 	"log/slog"
-	"time"
 
 	"github.com/StradaOne/messenger/internal/notification"
 	"github.com/google/uuid"
 )
 
+type MessageRepository interface {
+	Create(*Message) (*Message, error)
+	GetByChatID(chatID uuid.UUID) ([]*Message, error)
+	FindByID(id uuid.UUID) (*Message, error)
+	Delete(id uuid.UUID) error
+}
+
+type MessageInput struct {
+	ChatID uuid.UUID `json:"chat_id" `
+	UserID uuid.UUID `json:"user_id"`
+	Text   string    `json:"text"`
+}
+
 type Service struct {
-	//...
+	repo     MessageRepository
 	producer Producer
 }
 
-func NewService(p Producer) *Service {
-	return &Service{producer: p}
+func NewService(repo MessageRepository, p Producer) *Service {
+	return &Service{repo: repo, producer: p}
 }
 
-// TODO merge with task-b (for now mock)
-func (s *Service) CreateMessage(ctx context.Context) (*Message, error) {
-	// msg, err := s.repo.Create(...)
+func (s *Service) Create(ctx context.Context, input *MessageInput) (*Message, error) {
+	m := &Message{
+		ChatID: input.ChatID,
+		UserID: input.UserID,
+		Text:   input.Text,
+	}
 
-	now := time.Now()
-	msg := &Message{
-		ID:        uuid.New(),
-		ChatID:    uuid.New(),
-		UserID:    uuid.New(),
-		Content:   "Mock message content",
-		Edited:    false,
-		CreatedAt: now,
-		UpdatedAt: now,
+	m, err := s.repo.Create(m)
+	if err != nil {
+		return nil, errors.New("error creating message")
 	}
 
 	event := notification.MessageCreatedEvent{
-		MessageID: msg.ID.String(),
-		ChatID:    msg.ChatID.String(),
-		SenderID:  msg.UserID.String(),
-		Content:   msg.Content,
+		MessageID: m.ID.String(),
+		ChatID:    m.ChatID.String(),
+		SenderID:  m.UserID.String(),
+		Content:   m.Text,
 	}
 	if err := s.producer.PublishMessageCreated(ctx, event); err != nil {
 		slog.Error("Failed to publish notification event",
@@ -45,5 +55,31 @@ func (s *Service) CreateMessage(ctx context.Context) (*Message, error) {
 		)
 	}
 
-	return msg, nil
+	return m, nil
+}
+
+func (s *Service) Delete(id uuid.UUID) error {
+	message, err := s.repo.FindByID(id)
+	if err != nil {
+		return errors.New("error finding message")
+	}
+	if message == nil {
+		return errors.New("message not found")
+	}
+
+	err = s.repo.Delete(id)
+	if err != nil {
+		return errors.New("error deleting message")
+	}
+	return nil
+}
+
+// GetByChatID TODO: check if chat exists
+func (s *Service) GetByChatID(chatID uuid.UUID) ([]*Message, error) {
+	m, err := s.repo.GetByChatID(chatID)
+	if err != nil {
+		return nil, errors.New("error getting message")
+	}
+
+	return m, nil
 }
