@@ -3,6 +3,7 @@ package message
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 
 	"github.com/StradaOne/messenger/internal/chat"
@@ -26,12 +27,11 @@ type MessageInput struct {
 type Service struct {
 	repo       MessageRepository
 	memberRepo chat.MemberRepository
-	chatRepo   chat.ChatRepository
 	producer   Producer
 }
 
-func NewService(repo MessageRepository, p Producer, memberRepo chat.MemberRepository, chatRepo chat.ChatRepository) *Service {
-	return &Service{repo: repo, producer: p, memberRepo: memberRepo, chatRepo: chatRepo}
+func NewService(repo MessageRepository, p Producer, memberRepo chat.MemberRepository) *Service {
+	return &Service{repo: repo, producer: p, memberRepo: memberRepo}
 }
 
 func (s *Service) Create(ctx context.Context, input *MessageInput) (*Message, error) {
@@ -47,13 +47,8 @@ func (s *Service) Create(ctx context.Context, input *MessageInput) (*Message, er
 		return nil, errors.New("error creating message")
 	}
 
-	c, err := s.chatRepo.FindByID(input.ChatID)
-	if err != nil {
-		return nil, err
-	}
-
-	if c.Type == chat.ChatGroup {
-		err = s.memberRepo.UpdateUnreadCount(input.ChatID, input.UserID)
+	if err := s.memberRepo.UpdateUnreadCount(input.ChatID, input.UserID); err != nil {
+		return nil, fmt.Errorf("error updating unread count: %w", err)
 	}
 
 	event := notification.NewMessageCreatedEvent(m.ID, m.ChatID, m.UserID, m.Text)
