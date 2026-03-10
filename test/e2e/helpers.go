@@ -71,3 +71,24 @@ func CreateTestChat(t *testing.T, db *gorm.DB, name string, chatType chat.ChatTy
 
 	return c
 }
+
+func NewTestChatMember(chatID, userID uuid.UUID, role chat.ChatRole) chat.ChatMember {
+	return chat.ChatMember{
+		ChatID: chatID,
+		UserID: userID,
+		Role:   role,
+	}
+}
+
+func CreateTestChatMembers(t *testing.T, db *gorm.DB, members ...chat.ChatMember) []chat.ChatMember {
+	t.Helper()
+
+	for i := range members {
+		err := db.Create(&members[i]).Error
+		if err != nil {
+			t.Fatalf("Failed to create test chat member: %v", err)
+		}
+	}
+
+	return members
+}
