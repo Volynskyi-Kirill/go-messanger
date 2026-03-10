@@ -26,6 +26,7 @@ docker-compose up -d postgres
 docker-compose ps
 cp .env.example .env
 go mod download
+go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
 go run cmd/migrate-cli/main.go up
 ```
 
