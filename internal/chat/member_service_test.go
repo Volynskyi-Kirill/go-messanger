@@ -83,6 +83,10 @@ func (m *mockMemberRepo) Update(member *ChatMember) error {
 	return args.Error(0)
 }
 
+func (m *mockMemberRepo) UpdateUnreadCount(chatID, senderID uuid.UUID) error {
+	return nil
+}
+
 func (m *mockChatRepo) FindByName(name string) ([]*Chat, error)                { return nil, nil }
 func (m *mockChatRepo) FindByUser(id uuid.UUID, query string) ([]*Chat, error) { return nil, nil }
 func (m *mockChatRepo) Create(c *Chat) (*Chat, error)                          { return nil, nil }
