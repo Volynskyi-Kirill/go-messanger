@@ -94,7 +94,8 @@ func setupTestServer(t *testing.T) (string, *gorm.DB) {
 	chatHandler := chat.NewHandler(chatService)
 	memberHandler := chat.NewMemberHandler(memberService)
 
-	router := gin.Default()
+	router := gin.New()
+	router.Use(gin.Recovery())
 	router.Use(middleware.CORSMiddleware())
 
 	router.GET("/health", func(c *gin.Context) {

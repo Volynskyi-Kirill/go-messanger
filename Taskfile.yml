@@ -74,7 +74,14 @@ tasks:
       - task: db-test-up
       - defer: { task: db-test-down }
       - echo "🚀 Running E2E tests..."
-      - go test -v -count=1 ./test/e2e/...
+      - |
+        if go test -v -count=1 ./test/e2e/...; then
+          printf "\033[1;32mPASS\033[0m\n"
+        else
+          printf "\033[1;31mFAIL\033[0m\n"
+          exit 1
+        fi
+
 
   test-all:
     desc: Run all tests (unit + E2E)
