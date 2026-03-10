@@ -35,6 +35,11 @@ func truncateAll(t *testing.T, db *gorm.DB) {
 
 const jwtSecret = "test_secret_key"
 
+const (
+	brokerConnectMaxAttempts = 30
+	brokerConnectRetryDelay  = 1 * time.Second
+)
+
 func setTestEnvData() {
 	os.Setenv("DB_HOST", "localhost")
 	os.Setenv("DB_PORT", "5433")
@@ -44,7 +49,7 @@ func setTestEnvData() {
 	os.Setenv("DB_SSLMODE", "disable")
 	os.Setenv("DB_LOG_MODE", "silent")
 	os.Setenv("JWT_SECRET", jwtSecret)
-	os.Setenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
+	os.Setenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5673/")
 }
 
 func setupTestServer(t *testing.T) (string, *gorm.DB) {
@@ -63,11 +68,13 @@ func setupTestServer(t *testing.T) (string, *gorm.DB) {
 
 	//TODO: add start notification service from task-b
 	conn, ch, err := broker.Connect(cfg.Broker.URL)
+	for attempt := 1; err != nil && attempt < brokerConnectMaxAttempts; attempt++ {
+		time.Sleep(brokerConnectRetryDelay)
+		conn, ch, err = broker.Connect(cfg.Broker.URL)
+	}
 	if err != nil {
 		t.Fatalf("Failed to connect to RabbitMQ: %v", err)
 	}
-	defer conn.Close()
-	defer ch.Close()
 
 	userRepo := user.NewRepository(db)
 	messageRepo := message.NewRepository(db)
@@ -153,6 +160,9 @@ func setupTestServer(t *testing.T) (string, *gorm.DB) {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		srv.Shutdown(ctx)
+
+		ch.Close()
+		conn.Close()
 
 		truncateAll(t, db)
 		sqlDB, _ := db.DB()
