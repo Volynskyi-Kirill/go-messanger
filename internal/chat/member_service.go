@@ -26,6 +26,7 @@ type MemberRepository interface {
 	FindFirstNotAdminMember(chatID uuid.UUID) (*ChatMember, error)
 	GetAmountChatMembers(chatID uuid.UUID) (int64, error)
 	Update(m *ChatMember) error
+	UpdateUnreadCount(chatID, senderID uuid.UUID) error
 	DeleteMemberFromChat(chatID uuid.UUID, userID uuid.UUID) error
 }
 

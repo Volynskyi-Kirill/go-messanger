@@ -26,11 +26,12 @@ type MessageInput struct {
 type Service struct {
 	repo       MessageRepository
 	memberRepo chat.MemberRepository
+	chatRepo   chat.ChatRepository
 	producer   Producer
 }
 
-func NewService(repo MessageRepository, p Producer, memberRepo chat.MemberRepository) *Service {
-	return &Service{repo: repo, producer: p, memberRepo: memberRepo}
+func NewService(repo MessageRepository, p Producer, memberRepo chat.MemberRepository, chatRepo chat.ChatRepository) *Service {
+	return &Service{repo: repo, producer: p, memberRepo: memberRepo, chatRepo: chatRepo}
 }
 
 func (s *Service) Create(ctx context.Context, input *MessageInput) (*Message, error) {
@@ -40,9 +41,19 @@ func (s *Service) Create(ctx context.Context, input *MessageInput) (*Message, er
 		Text:   input.Text,
 	}
 
+	//TODO: create and updateUnreadCount transaction? (later)
 	m, err := s.repo.Create(m)
 	if err != nil {
 		return nil, errors.New("error creating message")
+	}
+
+	c, err := s.chatRepo.FindByID(input.ChatID)
+	if err != nil {
+		return nil, err
+	}
+
+	if c.Type == chat.ChatGroup {
+		err = s.memberRepo.UpdateUnreadCount(input.ChatID, input.UserID)
 	}
 
 	event := notification.NewMessageCreatedEvent(m.ID, m.ChatID, m.UserID, m.Text)

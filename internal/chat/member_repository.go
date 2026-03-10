@@ -79,6 +79,12 @@ func (r *memberRepository) Update(m *ChatMember) error {
 	return r.db.Save(m).Error
 }
 
+func (r *memberRepository) UpdateUnreadCount(chatID, senderID uuid.UUID) error {
+	return r.db.Model(&ChatMember{}).
+		Where("chat_id = ? AND user_id != ?", chatID, senderID).
+		Update("unread_count", gorm.Expr("unread_count + ?", 1)).Error
+}
+
 func (r *memberRepository) DeleteMemberFromChat(chatID uuid.UUID, userID uuid.UUID) error {
 	return r.db.Where("chat_id = ? AND user_id = ?", chatID, userID).Delete(&ChatMember{}).Error
 }
