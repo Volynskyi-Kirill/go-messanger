@@ -11,7 +11,9 @@ import (
 
 	"github.com/StradaOne/messenger/internal/auth"
 	"github.com/StradaOne/messenger/internal/chat"
+	"github.com/StradaOne/messenger/internal/message"
 	"github.com/StradaOne/messenger/internal/user"
+	"github.com/StradaOne/messenger/pkg/broker"
 	"github.com/StradaOne/messenger/pkg/config"
 	"github.com/StradaOne/messenger/pkg/database"
 	"github.com/StradaOne/messenger/pkg/middleware"
@@ -42,6 +44,7 @@ func setTestEnvData() {
 	os.Setenv("DB_SSLMODE", "disable")
 	os.Setenv("DB_LOG_MODE", "silent")
 	os.Setenv("JWT_SECRET", jwtSecret)
+	os.Setenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
 }
 
 func setupTestServer(t *testing.T) (string, *gorm.DB) {
@@ -58,20 +61,38 @@ func setupTestServer(t *testing.T) (string, *gorm.DB) {
 
 	truncateAll(t, db)
 
-	userRepo := user.NewRepository(db)
-	userService := user.NewService(userRepo)
-	authService := auth.NewService(userService, cfg.JWT.Secret, cfg.JWT.Expiry)
+	//TODO: add start notification service from task-b
+	conn, ch, err := broker.Connect(cfg.Broker.URL)
+	if err != nil {
+		t.Fatalf("Failed to connect to RabbitMQ: %v", err)
+	}
+	defer conn.Close()
+	defer ch.Close()
 
+	userRepo := user.NewRepository(db)
+	messageRepo := message.NewRepository(db)
 	chatRepo := chat.NewRepository(db)
 	memberRepo := chat.NewMemberRepository(db)
+
+	userService := user.NewService(userRepo)
+	authService := auth.NewService(userService, cfg.JWT.Secret, cfg.JWT.Expiry)
+	producer := message.NewProducer(ch)
+	messageService := message.NewService(messageRepo, *producer, memberRepo)
 	chatService := chat.NewService(chatRepo, memberRepo)
+	memberService := chat.NewMemberService(memberRepo, chatRepo)
 
 	authHandler := auth.NewHandler(authService)
 	userHandler := user.NewHandler(userService)
+	messageHandler := message.NewHandler(messageService)
 	chatHandler := chat.NewHandler(chatService)
+	memberHandler := chat.NewMemberHandler(memberService)
 
 	router := gin.Default()
 	router.Use(middleware.CORSMiddleware())
+
+	router.GET("/health", func(c *gin.Context) {
+		c.JSON(200, gin.H{"status": "ok"})
+	})
 
 	api := router.Group("/api")
 	{
@@ -85,15 +106,31 @@ func setupTestServer(t *testing.T) (string, *gorm.DB) {
 		userGroup.Use(middleware.AuthMiddleware(authService))
 		{
 			userGroup.GET("/me", userHandler.GetMe)
+			userGroup.PUT("/me", userHandler.UpdateProfile)
 			userGroup.GET("/search", userHandler.Search)
 		}
 
-		chatGroup := api.Group("/chats")
-		chatGroup.Use(middleware.AuthMiddleware(authService))
+		messagesGroup := api.Group("/message")
+		messagesGroup.Use(middleware.AuthMiddleware(authService))
 		{
-			chatGroup.POST("", chatHandler.Create)
-			chatGroup.GET("/:chat_id", chatHandler.GetByID)
-			chatGroup.DELETE("/:chat_id", chatHandler.DeleteByID)
+			messagesGroup.POST("", messageHandler.Create)
+			messagesGroup.GET("/:chat_id", messageHandler.GetByChatID)
+			messagesGroup.DELETE("/:id", messageHandler.Delete)
+		}
+
+		chatsGroup := api.Group("/chats")
+		chatsGroup.Use(middleware.AuthMiddleware(authService))
+		{
+			chatsGroup.POST("", chatHandler.Create)
+			chatsGroup.GET("/user", chatHandler.SearchByUser)
+			chatsGroup.GET("/:chat_id", chatHandler.GetByID)
+			chatsGroup.GET("/name/:name", chatHandler.GetByName)
+			chatsGroup.DELETE("/:chat_id", chatHandler.DeleteByID)
+
+			chatsGroup.POST("/:chat_id/members", memberHandler.AddMember)
+			chatsGroup.DELETE("/:chat_id/members/:user_id", memberHandler.DeleteMember)
+			chatsGroup.POST("/:chat_id/leave", memberHandler.Leave)
+			chatsGroup.POST("/:chat_id/members/:user_id/promote", memberHandler.Promote)
 		}
 	}
 

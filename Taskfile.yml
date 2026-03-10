@@ -45,14 +45,16 @@ tasks:
       - go test -v ./internal/...
 
   db-test-up:
-    desc: Start test database
+    desc: Start test database and RabbitMQ
     dotenv:
       - .env.test
     cmds:
-      - echo "🐘 Starting test database..."
+      - echo "🐘 Starting test services (postgres, rabbitmq)..."
       - '{{.DOCKER_COMPOSE_TEST}} up -d'
       - echo "⏳ Waiting for database to be ready..."
       - until {{.DOCKER_COMPOSE_TEST}} exec test-db pg_isready -U postgres; do sleep 1; done
+      - echo "⏳ Waiting for RabbitMQ to be ready..."
+      - until {{.DOCKER_COMPOSE_TEST}} exec test-rabbitmq rabbitmq-diagnostics -q ping; do sleep 1; done
       - echo "🛠 Running migrations..."
       - go run cmd/migrate-cli/main.go up
 

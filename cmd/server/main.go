@@ -88,7 +88,7 @@ func main() {
 			messagesGroup.DELETE("/:id", messageHandler.Delete)
 		}
 
-		chatsGroup := api.Group("/chat")
+		chatsGroup := api.Group("/chats")
 		chatsGroup.Use(middleware.AuthMiddleware(authService))
 		{
 			chatsGroup.POST("", chatHandler.Create)
