@@ -52,7 +52,15 @@ func main() {
 	router.Use(middleware.CORSMiddleware())
 
 	router.GET("/health", func(c *gin.Context) {
-		c.JSON(200, gin.H{"status": "ok"})
+		dbStatus := "ok"
+		if err := db.Raw("SELECT 1").Error; err != nil {
+			dbStatus = "error"
+		}
+
+		c.JSON(200, gin.H{
+			"status": "ok",
+			"db":     dbStatus,
+		})
 	})
 	api := router.Group("/api")
 	{
