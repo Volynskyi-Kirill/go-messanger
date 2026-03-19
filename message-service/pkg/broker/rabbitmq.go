@@ -9,7 +9,6 @@ import (
 
 const (
 	ExchangeName = "messenger"
-	QueueName    = "notifications"
 )
 
 func Connect(url string) (*amqp.Connection, *amqp.Channel, error) {

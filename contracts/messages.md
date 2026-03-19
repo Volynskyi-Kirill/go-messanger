@@ -1,12 +1,43 @@
 # Message Service API Contract
 
-Base path: `/api/message`
+**Internal Microservice** — This service runs in the local network and is not exposed to the outside. All requests are expected to be routed through an API gateway that authenticates and validates requests.
 
-All endpoints require a valid JWT in the `Authorization: Bearer <token>` header.
+Base path: `http://message-service:PORT/api/message`
+
+## Authentication
+
+All endpoints require an authenticated user context propagated via the `X-User-ID` header (for example, by an API gateway that validates any incoming JWTs and injects `X-User-ID`).
+
+Example header:
+
+```
+X-User-ID: 550e8400-e29b-41d4-a716-446655440000
+```
 
 ---
 
 ## Endpoints
+
+### Health Check
+
+**GET** `/health`
+
+No authentication required. Used for liveness and readiness probes.
+
+**Responses**
+
+`200 OK`
+
+```json
+{
+    "status": "ok",
+    "db": "ok"
+}
+```
+
+Where `db` is either `"ok"` (database connection available) or `"error"` (database connection failed).
+
+---
 
 ### Create Message
 
@@ -46,10 +77,16 @@ All endpoints require a valid JWT in the `Authorization: Bearer <token>` header.
 }
 ```
 
-`400 Bad Request` — invalid or missing fields
+`400 Bad Request` — invalid or missing fields, or invalid `X-User-ID` format
 
 ```json
 { "error": "<validation details>" }
+```
+
+`401 Unauthorized` — missing `X-User-ID` header
+
+```json
+{ "error": "X-User-ID header required" }
 ```
 
 `500 Internal Server Error`
@@ -90,10 +127,16 @@ All endpoints require a valid JWT in the `Authorization: Bearer <token>` header.
 }
 ```
 
-`400 Bad Request` — `chat_id` is not a valid UUID
+`400 Bad Request` — `chat_id` is not a valid UUID, or invalid `X-User-ID` format
 
 ```json
 { "error": "invalid uuid format" }
+```
+
+`401 Unauthorized` — missing `X-User-ID` header
+
+```json
+{ "error": "X-User-ID header required" }
 ```
 
 `500 Internal Server Error`
@@ -123,10 +166,16 @@ All endpoints require a valid JWT in the `Authorization: Bearer <token>` header.
 }
 ```
 
-`400 Bad Request` — `id` is not a valid UUID
+`400 Bad Request` — `id` is not a valid UUID, or invalid `X-User-ID` format
 
 ```json
 { "error": "invalid uuid format" }
+```
+
+`401 Unauthorized` — missing `X-User-ID` header
+
+```json
+{ "error": "X-User-ID header required" }
 ```
 
 `500 Internal Server Error`

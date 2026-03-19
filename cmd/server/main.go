@@ -47,6 +47,9 @@ func main() {
 	chatService := chat.NewService(chatRepo, memberRepo)
 	memberService := chat.NewMemberService(memberRepo, chatRepo)
 
+	memberConsumer := chat.NewMemberConsumer(memberRepo, ch)
+	memberConsumer.ListenChannel()
+
 	authHandler := auth.NewHandler(authService)
 	userHandler := user.NewHandler(userService)
 	chatHandler := chat.NewHandler(chatService)

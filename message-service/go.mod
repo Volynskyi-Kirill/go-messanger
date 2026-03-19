@@ -11,7 +11,7 @@ require (
 	gorm.io/gorm v1.31.1
 )
 
-replace github.com/StradaOne/messenger => ../ //TODO change to shared module later... Or go work?
+replace github.com/StradaOne/messenger => ../ //TODO change to shared module later
 
 require (
 	github.com/bytedance/gopkg v0.1.3 // indirect
