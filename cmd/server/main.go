@@ -8,7 +8,6 @@ import (
 
 	"github.com/StradaOne/messenger/internal/auth"
 	"github.com/StradaOne/messenger/internal/chat"
-	"github.com/StradaOne/messenger/internal/message"
 	"github.com/StradaOne/messenger/internal/user"
 	"github.com/StradaOne/messenger/pkg/broker"
 	"github.com/StradaOne/messenger/pkg/config"
@@ -40,20 +39,16 @@ func main() {
 	defer ch.Close()
 
 	userRepo := user.NewRepository(db)
-	messageRepo := message.NewRepository(db)
 	chatRepo := chat.NewRepository(db)
 	memberRepo := chat.NewMemberRepository(db)
 
 	userService := user.NewService(userRepo)
 	authService := auth.NewService(userService, cfg.JWT.Secret, cfg.JWT.Expiry)
-	producer := message.NewProducer(ch)
-	messageService := message.NewService(messageRepo, *producer, memberRepo)
 	chatService := chat.NewService(chatRepo, memberRepo)
 	memberService := chat.NewMemberService(memberRepo, chatRepo)
 
 	authHandler := auth.NewHandler(authService)
 	userHandler := user.NewHandler(userService)
-	messageHandler := message.NewHandler(messageService)
 	chatHandler := chat.NewHandler(chatService)
 	memberHandler := chat.NewMemberHandler(memberService)
 
@@ -78,14 +73,6 @@ func main() {
 			userGroup.GET("/me", userHandler.GetMe)
 			userGroup.PUT("/me", userHandler.UpdateProfile)
 			userGroup.GET("/search", userHandler.Search)
-		}
-
-		messagesGroup := api.Group("/message")
-		messagesGroup.Use(middleware.AuthMiddleware(authService))
-		{
-			messagesGroup.POST("", messageHandler.Create)
-			messagesGroup.GET("/:chat_id", messageHandler.GetByChatID)
-			messagesGroup.DELETE("/:id", messageHandler.Delete)
 		}
 
 		chatsGroup := api.Group("/chats")

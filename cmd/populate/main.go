@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/StradaOne/messenger/internal/chat"
-	"github.com/StradaOne/messenger/internal/message"
 	"github.com/StradaOne/messenger/internal/user"
 	"github.com/StradaOne/messenger/pkg/config"
 	"github.com/StradaOne/messenger/pkg/database"
@@ -195,6 +194,18 @@ func createGroupChat(db *gorm.DB, creator user.User, participants []user.User) (
 	return &c, nil
 }
 
+type Message struct {
+	ID        uuid.UUID      `gorm:"type:uuid;primary_key;default:gen_random_uuid()"  json:"id"`
+	ChatID    uuid.UUID      `json:"chat_id"`
+	UserID    uuid.UUID      `json:"user_id"`
+	Text      string         `json:"text"`
+	IsRead    bool           `json:"is_read"`
+	Edited    bool           `json:"edited"`
+	DeletedAt gorm.DeletedAt `json:"deleted_at"`
+	CreatedAt time.Time      `json:"created_at"`
+	UpdatedAt time.Time      `json:"updated_at"`
+}
+
 func createMessages(db *gorm.DB, chatID uuid.UUID, userIDs []uuid.UUID) error {
 	messagesData := []struct {
 		text   string
@@ -212,7 +223,7 @@ func createMessages(db *gorm.DB, chatID uuid.UUID, userIDs []uuid.UUID) error {
 	}
 
 	for _, msgData := range messagesData {
-		msg := message.Message{
+		msg := Message{
 			ChatID:    chatID,
 			UserID:    msgData.userID,
 			Text:      msgData.text,
