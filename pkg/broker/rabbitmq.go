@@ -8,8 +8,10 @@ import (
 )
 
 const (
-	ExchangeName = "messenger"
-	QueueName    = "notifications"
+	ExchangeName          = "messenger"
+	NotificationQueueName = "notifications"
+	ChatMembersQueueName  = "chat-members"
+	messageRoutingPattern = "message.*"
 )
 
 func Connect(url string) (*amqp.Connection, *amqp.Channel, error) {
@@ -44,21 +46,38 @@ func Connect(url string) (*amqp.Connection, *amqp.Channel, error) {
 		return nil, nil, fmt.Errorf("Error while declaring amqp exchange: %w", err)
 	}
 
-	_, err = ch.QueueDeclare(QueueName, true, false, false, false, nil)
+	_, err = ch.QueueDeclare(NotificationQueueName, true, false, false, false, nil)
 	if err != nil {
-		return nil, nil, fmt.Errorf("Error while declaring amqp queue: %w", err)
+		return nil, nil, fmt.Errorf("Error while declaring notification queue: %w", err)
 	}
 
 	err = ch.QueueBind(
-		QueueName,
-		"message.*",
+		NotificationQueueName,
+		messageRoutingPattern,
 		ExchangeName,
 		false,
 		nil,
 	)
 
 	if err != nil {
-		return nil, nil, fmt.Errorf("Error while declaring binding queue to exchange: %w", err)
+		return nil, nil, fmt.Errorf("Error while binding notification queue to exchange: %w", err)
+	}
+
+	_, err = ch.QueueDeclare(ChatMembersQueueName, true, false, false, false, nil)
+	if err != nil {
+		return nil, nil, fmt.Errorf("Error while declaring chat members queue: %w", err)
+	}
+
+	err = ch.QueueBind(
+		ChatMembersQueueName,
+		messageRoutingPattern,
+		ExchangeName,
+		false,
+		nil,
+	)
+
+	if err != nil {
+		return nil, nil, fmt.Errorf("Error while binding chat members queue to exchange: %w", err)
 	}
 
 	slog.Info("Connected to RabbitMQ")
