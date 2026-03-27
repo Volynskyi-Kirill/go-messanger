@@ -8,7 +8,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/StradaOne/messenger/events"
+	"messenger/events"
+
 	"github.com/google/uuid"
 )
 

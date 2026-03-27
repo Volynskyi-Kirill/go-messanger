@@ -1,17 +1,17 @@
 module message-service
 
-go 1.26
+go 1.26.0
 
 require (
-	github.com/StradaOne/messenger v0.0.0
 	github.com/gin-gonic/gin v1.12.0
 	github.com/google/uuid v1.6.0
 	github.com/rabbitmq/amqp091-go v1.10.0
 	gorm.io/driver/postgres v1.6.0
 	gorm.io/gorm v1.31.1
+	messenger v0.0.0
 )
 
-replace github.com/StradaOne/messenger => ../ //TODO change to shared module later
+replace messenger => ../ //TODO change to shared module later
 
 require (
 	github.com/bytedance/gopkg v0.1.3 // indirect
