@@ -3,23 +3,43 @@ package message
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"time"
+	"unicode/utf8"
 
 	"github.com/StradaOne/messenger/events"
 	"github.com/google/uuid"
 )
 
+const ErrInvalidUUIDFormatMessage = "invalid uuid format"
+
 type MessageRepository interface {
 	Create(*Message) (*Message, error)
-	GetByChatID(chatID uuid.UUID) ([]*Message, error)
+	Update(*Message) (*Message, error)
+	GetByChatID(chatID uuid.UUID, createdAt time.Time) ([]*Message, error)
 	FindByID(id uuid.UUID) (*Message, error)
 	Delete(id uuid.UUID) error
+	Search(search *Search, createdAt time.Time) ([]*Message, error)
+	Read(chatID, userID uuid.UUID) error
 }
 
-type MessageInput struct {
-	ChatID uuid.UUID `json:"chat_id" `
+type CreateMessageInput struct {
+	ChatID    uuid.UUID `json:"chat_id" `
+	UserID    uuid.UUID `json:"user_id"`
+	Text      string    `json:"text"`
+	ReplyToID *string   `json:"reply_to_id"`
+}
+
+type UpdateMessageInput struct {
+	UserID    uuid.UUID `json:"user_id"`
+	MessageID uuid.UUID `json:"message_id"`
+	Text      string    `json:"text"`
+}
+
+type SearchMessageInput struct {
 	UserID uuid.UUID `json:"user_id"`
-	Text   string    `json:"text"`
+	Query  string    `json:"query"`
 }
 
 type Service struct {
@@ -31,16 +51,44 @@ func NewService(repo MessageRepository, p Producer) *Service {
 	return &Service{repo: repo, producer: p}
 }
 
-func (s *Service) Create(ctx context.Context, input *MessageInput) (*Message, error) {
-	m := &Message{
+func (s *Service) Create(ctx context.Context, input *CreateMessageInput) (*Message, error) {
+	if len(input.Text) == 0 {
+		return nil, errors.New("message text is required")
+	}
+
+	if utf8.RuneCountInString(input.Text) > 1000 {
+		return nil, errors.New("message text too long")
+	}
+
+	message := &Message{
 		ChatID: input.ChatID,
 		UserID: input.UserID,
 		Text:   input.Text,
 	}
 
-	m, err := s.repo.Create(m)
+	if input.ReplyToID != nil {
+		replyToMessageID, err := uuid.Parse(*input.ReplyToID)
+		if err != nil {
+			return nil, fmt.Errorf("error creating message: %s", ErrInvalidUUIDFormatMessage)
+
+		}
+
+		m, err := s.repo.FindByID(replyToMessageID)
+		if err != nil {
+			return nil, fmt.Errorf("error creating message: error finding \"reply to\" message: %w", err)
+		}
+
+		if m.ChatID != message.ChatID {
+			return nil, errors.New("error creating message: \"reply to\" message is in another chat")
+
+		}
+
+		message.ReplyToID = &replyToMessageID
+	}
+
+	m, err := s.repo.Create(message)
 	if err != nil {
-		return nil, errors.New("error creating message")
+		return nil, fmt.Errorf("error creating message: %w", err)
 	}
 
 	event := events.NewMessageCreatedEvent(m.ID, m.ChatID, m.UserID, m.Text)
@@ -53,27 +101,102 @@ func (s *Service) Create(ctx context.Context, input *MessageInput) (*Message, er
 	return m, nil
 }
 
-func (s *Service) Delete(id uuid.UUID) error {
-	message, err := s.repo.FindByID(id)
+func (s *Service) Update(input *UpdateMessageInput) (*Message, error) {
+	m, err := s.repo.FindByID(input.MessageID)
 	if err != nil {
-		return errors.New("error finding message")
-	}
-	if message == nil {
-		return errors.New("message not found")
+		return nil, fmt.Errorf("error updating message: %w", err)
 	}
 
-	err = s.repo.Delete(id)
+	if m.UserID != input.UserID {
+		return nil, errors.New("error updating message, only message owner can update")
+	}
+
+	if len(input.Text) == 0 {
+		return nil, errors.New("message text is required")
+	}
+
+	if utf8.RuneCountInString(input.Text) > 1000 {
+		return nil, errors.New("message text too long")
+	}
+
+	message := &Message{
+		ID:     m.ID,
+		UserID: input.UserID,
+		Text:   input.Text,
+	}
+
+	updatedMessage, err := s.repo.Update(message)
 	if err != nil {
-		return errors.New("error deleting message")
+		return nil, fmt.Errorf("error updating message: %w", err)
+	}
+
+	return updatedMessage, nil
+}
+
+func (s *Service) Delete(userID, messageID uuid.UUID) error {
+	m, err := s.repo.FindByID(messageID)
+	if err != nil {
+		return fmt.Errorf("error deleting message: %w", err)
+	}
+
+	if m.UserID != userID {
+		return errors.New("error deleting message, only message owner can delete")
+	}
+
+	err = s.repo.Delete(messageID)
+	if err != nil {
+		return fmt.Errorf("error deleting message: %w", err)
 	}
 	return nil
 }
 
 // GetByChatID TODO: check if chat exists
-func (s *Service) GetByChatID(chatID uuid.UUID) ([]*Message, error) {
-	m, err := s.repo.GetByChatID(chatID)
+func (s *Service) GetByChatID(chatID uuid.UUID, createdAt string) ([]*Message, error) {
+	var t time.Time
+	var err error
+
+	if createdAt == "" {
+		t = time.Time{}
+	} else {
+		t, err = time.Parse(time.RFC3339Nano, createdAt)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	m, err := s.repo.GetByChatID(chatID, t)
 	if err != nil {
-		return nil, errors.New("error getting message")
+		return nil, fmt.Errorf("error getting message: %w", err)
+	}
+
+	return m, nil
+}
+
+func (s *Service) Search(input *SearchMessageInput, createdAt string) ([]*Message, error) {
+	var t time.Time
+	var err error
+
+	if len(input.Query) == 0 {
+		return nil, errors.New("text query is required")
+	}
+
+	if createdAt == "" {
+		t = time.Time{}
+	} else {
+		t, err = time.Parse(time.RFC3339Nano, createdAt)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	search := &Search{
+		UserID: input.UserID,
+		Query:  input.Query,
+	}
+
+	m, err := s.repo.Search(search, t)
+	if err != nil {
+		return nil, fmt.Errorf("error getting message: %w", err)
 	}
 
 	return m, nil

@@ -17,4 +17,10 @@ type Message struct {
 	DeletedAt gorm.DeletedAt `json:"deleted_at"`
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
+	ReplyToID *uuid.UUID     `json:"reply_to_id"`
+}
+
+type Search struct {
+	UserID uuid.UUID `json:"user_id"`
+	Query  string    `json:"query"`
 }
