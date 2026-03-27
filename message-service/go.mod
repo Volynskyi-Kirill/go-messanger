@@ -11,7 +11,7 @@ require (
 	messenger v0.0.0
 )
 
-replace messenger => ../ //TODO change to shared module later
+replace messenger => ../
 
 require (
 	github.com/bytedance/gopkg v0.1.3 // indirect

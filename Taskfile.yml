@@ -3,88 +3,101 @@
 version: '3'
 
 vars:
-  DOCKER_COMPOSE_TEST: docker-compose -f docker-compose.test.yml
+    DOCKER_COMPOSE_TEST: docker-compose -f docker-compose.test.yml
 
 tasks:
-  # ===== Development tasks =====
+    # ===== Development tasks =====
 
-  run:
-    desc: Run server
-    cmds:
-      - go run cmd/server/main.go
+    run:
+        desc: Run server
+        cmds:
+            - go run cmd/server/main.go
 
-  cm:
-    desc: Create a new database migration
-    cmds:
-      - migrate create -ext sql -dir migrations {{.MIGRATION_NAME}}
-    vars:
-      MIGRATION_NAME: '{{.CLI_ARGS}}'
+    cm:
+        desc: Create a new database migration
+        cmds:
+            - migrate create -ext sql -dir migrations {{.MIGRATION_NAME}}
+        vars:
+            MIGRATION_NAME: '{{.CLI_ARGS}}'
 
-  docker-up:
-    desc: Start Docker containers
-    cmds:
-      - docker-compose up -d
+    docker-up:
+        desc: Start Docker containers
+        cmds:
+            - docker-compose up -d
 
-  docker-down:
-    desc: Stop Docker containers
-    cmds:
-      - docker-compose down
+    docker-logs:
+        desc: Follow logs for a specific service
+        cmds:
+            - docker-compose logs -f {{.SERVICE_NAME}}
+        vars:
+            SERVICE_NAME: '{{.CLI_ARGS}}'
 
-  docker-clean:
-    desc: Clean database (remove volumes)
-    cmds:
-      - docker-compose down -v
+    docker-up-build:
+        desc: Rebuild and start a specific service
+        cmds:
+            - docker-compose up -d --build {{.SERVICE_NAME}}
+        vars:
+            SERVICE_NAME: '{{.CLI_ARGS}}'
 
-  # ===== Testing tasks =====
+    docker-down:
+        desc: Stop Docker containers
+        cmds:
+            - docker-compose down
 
-  test-unit:
-    desc: Run unit tests
-    dotenv:
-      - .env.test
-    cmds:
-      - go test -v ./internal/...
+    docker-clean:
+        desc: Clean database (remove volumes)
+        cmds:
+            - docker-compose down -v
 
-  db-test-up:
-    desc: Start test database and RabbitMQ
-    dotenv:
-      - .env.test
-    cmds:
-      - echo "🐘 Starting test services (postgres, rabbitmq)..."
-      - '{{.DOCKER_COMPOSE_TEST}} up -d'
-      - echo "⏳ Waiting for database to be ready..."
-      - until {{.DOCKER_COMPOSE_TEST}} exec test-db pg_isready -U postgres; do sleep 1; done
-      - echo "⏳ Waiting for RabbitMQ to be ready..."
-      - until {{.DOCKER_COMPOSE_TEST}} exec test-rabbitmq rabbitmq-diagnostics -q ping; do sleep 1; done
-      - echo "🛠 Running migrations..."
-      - go run cmd/migrate-cli/main.go up
+    # ===== Testing tasks =====
 
-  db-test-down:
-    desc: Stop test database
-    dotenv:
-      - .env.test
-    cmds:
-      - echo "🛑 Stopping test database..."
-      - '{{.DOCKER_COMPOSE_TEST}} down'
+    test-unit:
+        desc: Run unit tests
+        dotenv:
+            - .env.test
+        cmds:
+            - go test -v ./internal/...
 
-  test-e2e:
-    desc: Run E2E tests (starts test DB automatically)
-    dotenv:
-      - .env.test
-    cmds:
-      - task: db-test-up
-      - defer: { task: db-test-down }
-      - echo "🚀 Running E2E tests..."
-      - |
-        if go test -v -count=1 ./test/e2e/...; then
-          printf "\033[1;32mPASS\033[0m\n"
-        else
-          printf "\033[1;31mFAIL\033[0m\n"
-          exit 1
-        fi
+    db-test-up:
+        desc: Start test database and RabbitMQ
+        dotenv:
+            - .env.test
+        cmds:
+            - echo "🐘 Starting test services (postgres, rabbitmq)..."
+            - '{{.DOCKER_COMPOSE_TEST}} up -d'
+            - echo "⏳ Waiting for database to be ready..."
+            - until {{.DOCKER_COMPOSE_TEST}} exec test-db pg_isready -U postgres; do sleep 1; done
+            - echo "⏳ Waiting for RabbitMQ to be ready..."
+            - until {{.DOCKER_COMPOSE_TEST}} exec test-rabbitmq rabbitmq-diagnostics -q ping; do sleep 1; done
+            - echo "🛠 Running migrations..."
+            - go run cmd/migrate-cli/main.go up
 
+    db-test-down:
+        desc: Stop test database
+        dotenv:
+            - .env.test
+        cmds:
+            - echo "🛑 Stopping test database..."
+            - '{{.DOCKER_COMPOSE_TEST}} down'
 
-  test-all:
-    desc: Run all tests (unit + E2E)
-    cmds:
-      - task: test-unit
-      - task: test-e2e
+    test-e2e:
+        desc: Run E2E tests (starts test DB automatically)
+        dotenv:
+            - .env.test
+        cmds:
+            - task: db-test-up
+            - defer: { task: db-test-down }
+            - echo "🚀 Running E2E tests..."
+            - |
+                if go test -v -count=1 ./test/e2e/...; then
+                  printf "\033[1;32mPASS\033[0m\n"
+                else
+                  printf "\033[1;31mFAIL\033[0m\n"
+                  exit 1
+                fi
+
+    test-all:
+        desc: Run all tests (unit + E2E)
+        cmds:
+            - task: test-unit
+            - task: test-e2e

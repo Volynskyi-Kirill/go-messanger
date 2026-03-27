@@ -51,25 +51,19 @@ func main() {
 	router := gin.Default()
 	router.Use(middleware.CORSMiddleware())
 
-	router.GET("/health", func(c *gin.Context) {
-		dbStatus := "ok"
-		if err := db.Raw("SELECT 1").Error; err != nil {
-			dbStatus = "error"
-		}
-
-		c.JSON(200, gin.H{
-			"status": "ok",
-			"db":     dbStatus,
-		})
-	})
 	api := router.Group("/api")
+
+	api.GET("/health", messageHandler.Health)
 	{
-		messagesGroup := api.Group("/message")
+		messagesGroup := api.Group("/messages")
 		messagesGroup.Use(middleware.AuthMiddleware())
 		{
+			messagesGroup.GET("/health", messageHandler.Health)
 			messagesGroup.POST("", messageHandler.Create)
 			messagesGroup.GET("/:chat_id", messageHandler.GetByChatID)
 			messagesGroup.DELETE("/:id", messageHandler.Delete)
+			messagesGroup.PUT("/:id", messageHandler.Update)
+			messagesGroup.POST("/search", messageHandler.Search)
 		}
 	}
 

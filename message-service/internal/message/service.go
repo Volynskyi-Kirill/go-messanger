@@ -13,9 +13,8 @@ import (
 	"github.com/google/uuid"
 )
 
-const ErrInvalidUUIDFormatMessage = "invalid uuid format"
-
 type MessageRepository interface {
+	Ping() error
 	Create(*Message) (*Message, error)
 	Update(*Message) (*Message, error)
 	GetByChatID(chatID uuid.UUID, createdAt time.Time) ([]*Message, error)
@@ -52,13 +51,21 @@ func NewService(repo MessageRepository, p Producer) *Service {
 	return &Service{repo: repo, producer: p}
 }
 
+func (s *Service) HealthStatus() string {
+	if err := s.repo.Ping(); err != nil {
+		return "error"
+	}
+
+	return "ok"
+}
+
 func (s *Service) Create(ctx context.Context, input *CreateMessageInput) (*Message, error) {
 	if len(input.Text) == 0 {
-		return nil, errors.New("message text is required")
+		return nil, ErrMessageTextRequired
 	}
 
 	if utf8.RuneCountInString(input.Text) > 1000 {
-		return nil, errors.New("message text too long")
+		return nil, ErrMessageTextTooLong
 	}
 
 	message := &Message{
@@ -70,17 +77,20 @@ func (s *Service) Create(ctx context.Context, input *CreateMessageInput) (*Messa
 	if input.ReplyToID != nil {
 		replyToMessageID, err := uuid.Parse(*input.ReplyToID)
 		if err != nil {
-			return nil, fmt.Errorf("error creating message: %s", ErrInvalidUUIDFormatMessage)
+			return nil, fmt.Errorf("error creating message: %w", ErrInvalidUUIDFormat)
 
 		}
 
 		m, err := s.repo.FindByID(replyToMessageID)
 		if err != nil {
+			if errors.Is(err, ErrMessageNotFound) {
+				return nil, fmt.Errorf("error creating message: %w", ErrReplyToMessageNotFound)
+			}
 			return nil, fmt.Errorf("error creating message: error finding \"reply to\" message: %w", err)
 		}
 
 		if m.ChatID != message.ChatID {
-			return nil, errors.New("error creating message: \"reply to\" message is in another chat")
+			return nil, ErrReplyToAnotherChat
 
 		}
 
@@ -109,15 +119,15 @@ func (s *Service) Update(input *UpdateMessageInput) (*Message, error) {
 	}
 
 	if m.UserID != input.UserID {
-		return nil, errors.New("error updating message, only message owner can update")
+		return nil, ErrOnlyOwnerCanUpdate
 	}
 
 	if len(input.Text) == 0 {
-		return nil, errors.New("message text is required")
+		return nil, ErrMessageTextRequired
 	}
 
 	if utf8.RuneCountInString(input.Text) > 1000 {
-		return nil, errors.New("message text too long")
+		return nil, ErrMessageTextTooLong
 	}
 
 	message := &Message{
@@ -141,7 +151,7 @@ func (s *Service) Delete(userID, messageID uuid.UUID) error {
 	}
 
 	if m.UserID != userID {
-		return errors.New("error deleting message, only message owner can delete")
+		return ErrOnlyOwnerCanDelete
 	}
 
 	err = s.repo.Delete(messageID)
@@ -161,7 +171,7 @@ func (s *Service) GetByChatID(chatID uuid.UUID, createdAt string) ([]*Message, e
 	} else {
 		t, err = time.Parse(time.RFC3339Nano, createdAt)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("error getting message: %w", ErrInvalidCreatedAtFormat)
 		}
 	}
 
@@ -178,7 +188,7 @@ func (s *Service) Search(input *SearchMessageInput, createdAt string) ([]*Messag
 	var err error
 
 	if len(input.Query) == 0 {
-		return nil, errors.New("text query is required")
+		return nil, ErrSearchQueryRequired
 	}
 
 	if createdAt == "" {
@@ -186,7 +196,7 @@ func (s *Service) Search(input *SearchMessageInput, createdAt string) ([]*Messag
 	} else {
 		t, err = time.Parse(time.RFC3339Nano, createdAt)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("error getting message: %w", ErrInvalidCreatedAtFormat)
 		}
 	}
 

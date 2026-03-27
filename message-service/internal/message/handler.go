@@ -1,6 +1,7 @@
 package message
 
 import (
+	"log/slog"
 	"message-service/internal/handlerutil"
 	"net/http"
 
@@ -16,6 +17,13 @@ func NewHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
 
+func (h *Handler) Health(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{
+		"status": "ok",
+		"db":     h.service.HealthStatus(),
+	})
+}
+
 func (h *Handler) Create(c *gin.Context) {
 	userID := handlerutil.GetUserID(c)
 
@@ -29,7 +37,17 @@ func (h *Handler) Create(c *gin.Context) {
 
 	message, err := h.service.Create(c.Request.Context(), input)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		if status, messageText, mapped := mapCreateError(err); mapped {
+			c.JSON(status, gin.H{"error": messageText})
+			return
+		}
+
+		slog.Error("failed to create message",
+			"err", err,
+			"chat_id", input.ChatID,
+			"user_id", input.UserID,
+		)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": ErrMsgInternalError})
 		return
 	}
 
@@ -42,7 +60,7 @@ func (h *Handler) Update(c *gin.Context) {
 	id := c.Param("id")
 	messageID, err := uuid.Parse(id)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": ErrInvalidUUIDFormatMessage})
+		c.JSON(http.StatusBadRequest, gin.H{"error": ErrMsgInvalidUUID})
 		return
 	}
 
@@ -56,7 +74,17 @@ func (h *Handler) Update(c *gin.Context) {
 
 	message, err := h.service.Update(input)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		if status, messageText, mapped := mapUpdateError(err); mapped {
+			c.JSON(status, gin.H{"error": messageText})
+			return
+		}
+
+		slog.Error("failed to update message",
+			"err", err,
+			"message_id", messageID,
+			"user_id", userID,
+		)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": ErrMsgInternalError})
 		return
 	}
 
@@ -69,13 +97,23 @@ func (h *Handler) Delete(c *gin.Context) {
 	id := c.Param("id")
 	messageID, err := uuid.Parse(id)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": ErrInvalidUUIDFormatMessage})
+		c.JSON(http.StatusBadRequest, gin.H{"error": ErrMsgInvalidUUID})
 		return
 	}
 
 	err = h.service.Delete(userID, messageID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		if status, messageText, mapped := mapDeleteError(err); mapped {
+			c.JSON(status, gin.H{"error": messageText})
+			return
+		}
+
+		slog.Error("failed to delete message",
+			"err", err,
+			"message_id", messageID,
+			"user_id", userID,
+		)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": ErrMsgInternalError})
 		return
 	}
 
@@ -89,7 +127,7 @@ func (h *Handler) GetByChatID(c *gin.Context) {
 	id := c.Param("chat_id")
 	chatID, err := uuid.Parse(id)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": ErrInvalidUUIDFormatMessage})
+		c.JSON(http.StatusBadRequest, gin.H{"error": ErrMsgInvalidUUID})
 		return
 	}
 
@@ -97,7 +135,16 @@ func (h *Handler) GetByChatID(c *gin.Context) {
 
 	messages, err := h.service.GetByChatID(chatID, normalizeTimeQuery(createdAt))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		if status, messageText, mapped := mapGetByChatIDError(err); mapped {
+			c.JSON(status, gin.H{"error": messageText})
+			return
+		}
+
+		slog.Error("failed to get messages by chat id",
+			"err", err,
+			"chat_id", chatID,
+		)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": ErrMsgInternalError})
 		return
 	}
 
@@ -119,7 +166,17 @@ func (h *Handler) Search(c *gin.Context) {
 
 	messages, err := h.service.Search(input, normalizeTimeQuery(createdAt))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		if status, messageText, mapped := mapSearchError(err); mapped {
+			c.JSON(status, gin.H{"error": messageText})
+			return
+		}
+
+		slog.Error("failed to search messages",
+			"err", err,
+			"user_id", input.UserID,
+			"query", input.Query,
+		)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": ErrMsgInternalError})
 		return
 	}
 

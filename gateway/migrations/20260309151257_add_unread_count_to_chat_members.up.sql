@@ -1,0 +1,2 @@
+ALTER TABLE chat_members 
+ADD COLUMN unread_count BIGINT NOT NULL DEFAULT 0;

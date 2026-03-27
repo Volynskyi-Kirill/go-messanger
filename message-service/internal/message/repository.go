@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 )
 
@@ -16,8 +17,26 @@ func NewRepository(db *gorm.DB) *Repository {
 	return &Repository{db: db}
 }
 
+func (r *Repository) Ping() error {
+	return r.db.Raw("SELECT 1").Error
+}
+
 func (r *Repository) Create(m *Message) (*Message, error) {
 	err := r.db.Create(m).Error
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23503" {
+			switch pgErr.ConstraintName {
+			case "messages_chat_id_fkey":
+				return nil, ErrChatNotFound
+			case "messages_user_id_fkey":
+				return nil, ErrUserNotFound
+			}
+		}
+
+		return nil, err
+	}
+
 	return m, err
 }
 
@@ -27,7 +46,7 @@ func (r *Repository) Update(m *Message) (*Message, error) {
 	err := r.db.First(&msg, "id = ?", m.ID).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errors.New("error finding message")
+			return nil, ErrMessageNotFound
 		}
 		return nil, err
 	}
@@ -67,7 +86,7 @@ func (r *Repository) FindByID(id uuid.UUID) (*Message, error) {
 	err := r.db.First(&m, "id = ?", id).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errors.New("message not found")
+			return nil, ErrMessageNotFound
 		}
 		return nil, err
 	}
