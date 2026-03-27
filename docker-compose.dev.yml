@@ -1,0 +1,77 @@
+services:
+    postgres:
+        image: postgres:16-alpine
+        container_name: messenger-postgres-dev
+        environment:
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: postgres
+            POSTGRES_DB: messenger
+        ports:
+            - '5432:5432'
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U postgres']
+            interval: 5s
+            timeout: 5s
+            retries: 5
+
+    rabbitmq:
+        image: rabbitmq:3-management
+        container_name: messenger-rabbitmq-dev
+        ports:
+            - '5672:5672'
+            - '15672:15672'
+        environment:
+            RABBITMQ_DEFAULT_USER: guest
+            RABBITMQ_DEFAULT_PASS: guest
+        healthcheck:
+            test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+    gateway:
+        container_name: gateway-dev
+        image: go-6-clone-gateway-dev
+        pull_policy: never
+        build:
+            context: .
+            dockerfile: ./gateway/Dockerfile.dev
+        depends_on:
+            postgres:
+                condition: service_healthy
+            rabbitmq:
+                condition: service_healthy
+        working_dir: /app
+        command: ['air', '-c', 'gateway/.air.dev.toml']
+        ports:
+            - '8080:8080'
+        env_file:
+            - ./gateway/.env
+        volumes:
+            - ./:/app
+
+    message-service:
+        container_name: message-service-dev
+        image: go-6-clone-message-service-dev
+        pull_policy: never
+        build:
+            context: .
+            dockerfile: ./message-service/Dockerfile.dev
+        depends_on:
+            postgres:
+                condition: service_healthy
+            rabbitmq:
+                condition: service_healthy
+        working_dir: /app
+        command: ['air', '-c', 'message-service/.air.dev.toml']
+        ports:
+            - '8081:8080'
+        env_file:
+            - ./message-service/.env
+        volumes:
+            - ./:/app
+
+volumes:
+    postgres_data:

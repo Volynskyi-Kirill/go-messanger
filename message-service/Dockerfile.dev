@@ -1,0 +1,15 @@
+FROM golang:1.26-alpine
+
+WORKDIR /app
+
+RUN apk add --no-cache git
+RUN go install github.com/air-verse/air@latest
+
+COPY go.mod go.sum ./
+COPY events/ ./events/
+COPY message-service/go.mod message-service/go.sum ./message-service/
+
+WORKDIR /app/message-service
+RUN go mod download
+
+CMD ["air", "-c", ".air.dev.toml"]

@@ -3,6 +3,8 @@
 version: '3'
 
 vars:
+    DOCKER_COMPOSE: docker-compose -f docker-compose.yml
+    DOCKER_COMPOSE_DEV: docker-compose -f docker-compose.dev.yml
     DOCKER_COMPOSE_TEST: docker-compose -f docker-compose.test.yml
 
 tasks:
@@ -20,38 +22,84 @@ tasks:
         vars:
             MIGRATION_NAME: '{{.CLI_ARGS}}'
 
-    docker-up:
+    docker-compose-up:
+        aliases: [dcu, du]
         desc: Start Docker containers
         cmds:
-            - docker-compose up -d
+            - '{{.DOCKER_COMPOSE}} up -d'
 
-    docker-logs:
+    docker-compose-up-dev:
+        aliases: [dcud, dud]
+        desc: Start Docker containers with dev override
+        cmds:
+            - '{{.DOCKER_COMPOSE_DEV}} up -d'
+
+    docker-compose-up-dev-build:
+        aliases: [dcudb, dudb]
+        desc: Rebuild and start Docker containers with dev override
+        cmds:
+            - '{{.DOCKER_COMPOSE_DEV}} up -d --build'
+
+    docker-compose-logs:
+        aliases: [dcl, dl]
         desc: Follow logs for a specific service
         cmds:
-            - docker-compose logs -f {{.SERVICE_NAME}}
+            - '{{.DOCKER_COMPOSE}} logs -f {{.SERVICE_NAME}}'
         vars:
             SERVICE_NAME: '{{.CLI_ARGS}}'
 
-    docker-up-build:
+    docker-compose-logs-dev:
+        aliases: [dcld, dld]
+        desc: Follow logs in dev mode for a specific service
+        cmds:
+            - '{{.DOCKER_COMPOSE_DEV}} logs -f {{.SERVICE_NAME}}'
+        vars:
+            SERVICE_NAME: '{{.CLI_ARGS}}'
+
+    docker-compose-up-build:
+        aliases: [dcub, dub]
         desc: Rebuild and start a specific service
         cmds:
-            - docker-compose up -d --build {{.SERVICE_NAME}}
+            - '{{.DOCKER_COMPOSE}} up -d --build {{.SERVICE_NAME}}'
         vars:
             SERVICE_NAME: '{{.CLI_ARGS}}'
 
-    docker-down:
+    docker-compose-up-dev-build-service:
+        aliases: [dcudbs, dudbs]
+        desc: Rebuild and start a specific service in dev mode
+        cmds:
+            - '{{.DOCKER_COMPOSE_DEV}} up -d --build {{.SERVICE_NAME}}'
+        vars:
+            SERVICE_NAME: '{{.CLI_ARGS}}'
+
+    docker-compose-down:
+        aliases: [dcdo, dd]
         desc: Stop Docker containers
         cmds:
-            - docker-compose down
+            - '{{.DOCKER_COMPOSE}} down'
 
-    docker-clean:
+    docker-compose-down-dev:
+        aliases: [dcdod, ddd]
+        desc: Stop Docker containers in dev mode
+        cmds:
+            - '{{.DOCKER_COMPOSE_DEV}} down'
+
+    docker-compose-clean:
+        aliases: [dcc, dc]
         desc: Clean database (remove volumes)
         cmds:
-            - docker-compose down -v
+            - '{{.DOCKER_COMPOSE}} down -v'
+
+    docker-compose-clean-dev:
+        aliases: [dccd, dcd]
+        desc: Clean dev database (remove volumes)
+        cmds:
+            - '{{.DOCKER_COMPOSE_DEV}} down -v'
 
     # ===== Testing tasks =====
 
     test-unit:
+        aliases: [tu]
         desc: Run unit tests
         dotenv:
             - .env.test
@@ -59,6 +107,7 @@ tasks:
             - go test -v ./internal/...
 
     db-test-up:
+        aliases: [dbtu]
         desc: Start test database and RabbitMQ
         dotenv:
             - .env.test
@@ -73,6 +122,7 @@ tasks:
             - go run cmd/migrate-cli/main.go up
 
     db-test-down:
+        aliases: [dbtd]
         desc: Stop test database
         dotenv:
             - .env.test
@@ -81,6 +131,7 @@ tasks:
             - '{{.DOCKER_COMPOSE_TEST}} down'
 
     test-e2e:
+        aliases: [te]
         desc: Run E2E tests (starts test DB automatically)
         dotenv:
             - .env.test
@@ -97,6 +148,7 @@ tasks:
                 fi
 
     test-all:
+        aliases: [ta]
         desc: Run all tests (unit + E2E)
         cmds:
             - task: test-unit

@@ -1,21 +1,24 @@
 ## Что уже реализовано
 
 ### ✅ Auth Service
+
 - Регистрация пользователей
 - Вход (логин)
 - JWT токены для аутентификации
 
 ### ✅ User Service
+
 - Получение профиля пользователя
 - Обновление профиля
 - Поиск пользователей по имени
 
 ### ✅ Инфраструктура
+
 - PostgreSQL база данных
 - GORM для работы с БД
 - Миграции
 - JWT middleware
-- Docker Compose 
+- Docker Compose
 
 ## 🚀 Быстрый старт
 
@@ -31,11 +34,13 @@ go run cmd/migrate-cli/main.go up
 ```
 
 ### Запустить сервер
+
 ```bash
 go run cmd/server/main.go
 ```
 
 ### Health Check
+
 ```bash
 curl http://localhost:8080/health
 ```
@@ -74,13 +79,13 @@ go run cmd/migrate-cli/main.go down
 
 ```bash
 # Запустить контейнеры (PostgreSQL)
-task docker-up
+task docker-compose-up
 
 # Остановить контейнеры
-task docker-down
+task docker-compose-down
 
 # Удалить контейнеры и volumes (очистка БД)
-task docker-clean
+task docker-compose-clean
 ```
 
 ### Тестирование
