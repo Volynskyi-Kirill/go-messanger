@@ -29,7 +29,7 @@ type Chat struct {
 	CreatorID   uuid.UUID      `json:"creator_id"`
 	Creator     *user.User     `json:"creator,omitempty"`
 	Members     []ChatMember   `gorm:"foreignKey:ChatID" json:"members,omitempty"`
-	UnreadCount int64          `json:"unread_count"`
+	UnreadCount int64          `gorm:"->;column:unread_count" json:"unread_count"`
 	DeletedAt   gorm.DeletedAt `json:"deleted_at"`
 	CreatedAt   time.Time      `json:"created_at"`
 	UpdatedAt   time.Time      `json:"updated_at"`
