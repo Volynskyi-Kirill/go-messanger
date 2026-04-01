@@ -1,12 +1,12 @@
 package chat
 
 import (
+	"chat-service/pkg/broker"
 	"context"
 	"encoding/json"
 	"fmt"
 	"log/slog"
 
-	"github.com/StradaOne/messenger/gateway/pkg/broker"
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 

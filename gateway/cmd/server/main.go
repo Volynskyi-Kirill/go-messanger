@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/StradaOne/messenger/gateway/internal/auth"
-	"github.com/StradaOne/messenger/gateway/internal/chat"
 	"github.com/StradaOne/messenger/gateway/internal/notification"
 	"github.com/StradaOne/messenger/gateway/internal/user"
 	"github.com/StradaOne/messenger/gateway/pkg/broker"
@@ -44,27 +43,29 @@ func main() {
 		)
 		os.Exit(1)
 	}
-	defer conn.Close()
-	defer ch.Close()
+	defer func(conn *amqp.Connection) {
+		err := conn.Close()
+		if err != nil {
+			//todo
+		}
+	}(conn)
+	defer func(ch *amqp.Channel) {
+		err := ch.Close()
+		if err != nil {
+			//todo
+		}
+	}(ch)
 
 	notificationService := notification.NewService(ch)
 	notificationService.Start()
 
 	userRepo := user.NewRepository(db)
-	chatRepo := chat.NewRepository(db)
-	memberRepo := chat.NewMemberRepository(db)
 
 	userService := user.NewService(userRepo)
 	authService := auth.NewService(userService, cfg.JWT.Secret, cfg.JWT.Expiry)
 
-	chatProducer := chat.NewProducer(ch)
-	chatService := chat.NewService(chatRepo, memberRepo, chatProducer)
-	memberService := chat.NewMemberService(memberRepo, chatRepo)
-
 	authHandler := auth.NewHandler(authService)
 	userHandler := user.NewHandler(userService)
-	chatHandler := chat.NewHandler(chatService)
-	memberHandler := chat.NewMemberHandler(memberService)
 	messageProxy := proxy.NewMessageProxy(cfg.Services.MessageServiceURL)
 
 	router := gin.Default()
@@ -88,22 +89,6 @@ func main() {
 			userGroup.GET("/me", userHandler.GetMe)
 			userGroup.PUT("/me", userHandler.UpdateProfile)
 			userGroup.GET("/search", userHandler.Search)
-		}
-
-		chatsGroup := api.Group("/chats")
-		chatsGroup.Use(middleware.AuthMiddleware(authService))
-		{
-			chatsGroup.POST("", chatHandler.Create)
-			chatsGroup.GET("/user", chatHandler.SearchByUser)
-			chatsGroup.GET("/:chat_id", chatHandler.GetByID)
-			chatsGroup.GET("/name/:name", chatHandler.GetByName)
-			chatsGroup.DELETE("/:chat_id", chatHandler.DeleteByID)
-			chatsGroup.POST("/:chat_id/read", chatHandler.Read)
-
-			chatsGroup.POST("/:chat_id/members", memberHandler.AddMember)
-			chatsGroup.DELETE("/:chat_id/members/:user_id", memberHandler.DeleteMember)
-			chatsGroup.POST("/:chat_id/leave", memberHandler.Leave)
-			chatsGroup.POST("/:chat_id/members/:user_id/promote", memberHandler.Promote)
 		}
 
 		messagesGroup := api.Group("/messages")

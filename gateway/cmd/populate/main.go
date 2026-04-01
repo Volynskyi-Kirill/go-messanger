@@ -4,10 +4,10 @@ import (
 	"log"
 	"time"
 
-	"github.com/StradaOne/messenger/gateway/internal/chat"
 	"github.com/StradaOne/messenger/gateway/internal/user"
 	"github.com/StradaOne/messenger/gateway/pkg/config"
 	"github.com/StradaOne/messenger/gateway/pkg/database"
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
@@ -44,28 +44,27 @@ func populateDatabase(db *gorm.DB) error {
 	}
 	log.Printf("✅ Created %d users\n", len(users))
 
-	//directChat, err := createDirectChat(db, users[0], users[1])
-	//if err != nil {
-	//	return err
-	//}
-	//log.Println("✅ Created direct chat")
-	//
-	//groupChat, err := createGroupChat(db, users[0], users)
-	//if err != nil {
-	//	return err
-	//}
-	//log.Println("✅ Created group chat")
+	directChat, err := createDirectChat(db, users[0], users[1])
+	if err != nil {
+		return err
+	}
+	log.Println("✅ Created direct chat")
 
-	// todo как-то связать с удаленным сервисом
-	//if err := createMessages(db, directChat.ID, []uuid.UUID{users[0].ID, users[1].ID}); err != nil {
-	//	return err
-	//}
-	//log.Println("✅ Created messages in direct chat")
-	//
-	//if err := createMessages(db, groupChat.ID, []uuid.UUID{users[0].ID, users[1].ID, users[2].ID}); err != nil {
-	//	return err
-	//}
-	//log.Println("✅ Created messages in group chat")
+	groupChat, err := createGroupChat(db, users[0], users)
+	if err != nil {
+		return err
+	}
+	log.Println("✅ Created group chat")
+
+	if err := createMessages(db, directChat.ID, []uuid.UUID{users[0].ID, users[1].ID}); err != nil {
+		return err
+	}
+	log.Println("✅ Created messages in direct chat")
+
+	if err := createMessages(db, groupChat.ID, []uuid.UUID{users[0].ID, users[1].ID, users[2].ID}); err != nil {
+		return err
+	}
+	log.Println("✅ Created messages in group chat")
 
 	return nil
 }
@@ -108,9 +107,9 @@ func createUsers(db *gorm.DB) ([]user.User, error) {
 	return users, nil
 }
 
-func createDirectChat(db *gorm.DB, creator, participant user.User) (*chat.Chat, error) {
-	c := chat.Chat{
-		Type:      chat.ChatDirect,
+func createDirectChat(db *gorm.DB, creator, participant user.User) (*Chat, error) {
+	c := Chat{
+		Type:      ChatDirect,
 		CreatorID: creator.ID,
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
@@ -120,17 +119,17 @@ func createDirectChat(db *gorm.DB, creator, participant user.User) (*chat.Chat, 
 		return nil, err
 	}
 
-	members := []chat.ChatMember{
+	members := []ChatMember{
 		{
 			ChatID:   c.ID,
 			UserID:   creator.ID,
-			Role:     chat.ChatMemberRole,
+			Role:     ChatMemberRole,
 			JoinedAt: time.Now(),
 		},
 		{
 			ChatID:   c.ID,
 			UserID:   participant.ID,
-			Role:     chat.ChatMemberRole,
+			Role:     ChatMemberRole,
 			JoinedAt: time.Now(),
 		},
 	}
@@ -146,11 +145,11 @@ func createDirectChat(db *gorm.DB, creator, participant user.User) (*chat.Chat, 
 	return &c, nil
 }
 
-func createGroupChat(db *gorm.DB, creator user.User, participants []user.User) (*chat.Chat, error) {
+func createGroupChat(db *gorm.DB, creator user.User, participants []user.User) (*Chat, error) {
 	chatName := "Team Discussion"
 
-	c := chat.Chat{
-		Type:      chat.ChatGroup,
+	c := Chat{
+		Type:      ChatGroup,
 		Name:      &chatName,
 		CreatorID: creator.ID,
 		CreatedAt: time.Now(),
@@ -161,10 +160,10 @@ func createGroupChat(db *gorm.DB, creator user.User, participants []user.User) (
 		return nil, err
 	}
 
-	creatorMember := chat.ChatMember{
+	creatorMember := ChatMember{
 		ChatID:   c.ID,
 		UserID:   creator.ID,
-		Role:     chat.ChatAdminRole,
+		Role:     ChatAdminRole,
 		JoinedAt: time.Now(),
 	}
 
@@ -177,10 +176,10 @@ func createGroupChat(db *gorm.DB, creator user.User, participants []user.User) (
 			continue
 		}
 
-		m := chat.ChatMember{
+		m := ChatMember{
 			ChatID:   c.ID,
 			UserID:   participant.ID,
-			Role:     chat.ChatMemberRole,
+			Role:     ChatMemberRole,
 			JoinedAt: time.Now(),
 		}
 
@@ -194,37 +193,36 @@ func createGroupChat(db *gorm.DB, creator user.User, participants []user.User) (
 	return &c, nil
 }
 
-//
-//func createMessages(db *gorm.DB, chatID uuid.UUID, userIDs []uuid.UUID) error {
-//	messagesData := []struct {
-//		text   string
-//		userID uuid.UUID
-//	}{
-//		{"Hello everyone! 👋", userIDs[0]},
-//		{"Hi there! How are you?", userIDs[1]},
-//	}
-//
-//	if len(userIDs) > 2 {
-//		messagesData = append(messagesData, struct {
-//			text   string
-//			userID uuid.UUID
-//		}{"Great to be here!", userIDs[2]})
-//	}
-//
-//	for _, msgData := range messagesData {
-//		msg := message.Message{
-//			ChatID:    chatID,
-//			UserID:    msgData.userID,
-//			Text:      msgData.text,
-//			Edited:    false,
-//			CreatedAt: time.Now(),
-//			UpdatedAt: time.Now(),
-//		}
-//
-//		if err := db.Create(&msg).Error; err != nil {
-//			return err
-//		}
-//	}
-//
-//	return nil
-//}
+func createMessages(db *gorm.DB, chatID uuid.UUID, userIDs []uuid.UUID) error {
+	messagesData := []struct {
+		text   string
+		userID uuid.UUID
+	}{
+		{"Hello everyone! 👋", userIDs[0]},
+		{"Hi there! How are you?", userIDs[1]},
+	}
+
+	if len(userIDs) > 2 {
+		messagesData = append(messagesData, struct {
+			text   string
+			userID uuid.UUID
+		}{"Great to be here!", userIDs[2]})
+	}
+
+	for _, msgData := range messagesData {
+		msg := Message{
+			ChatID:    chatID,
+			UserID:    msgData.userID,
+			Text:      msgData.text,
+			Edited:    false,
+			CreatedAt: time.Now(),
+			UpdatedAt: time.Now(),
+		}
+
+		if err := db.Create(&msg).Error; err != nil {
+			return err
+		}
+	}
+
+	return nil
+}

@@ -1,11 +1,11 @@
 package chat
 
 import (
+	"chat-service/internal/handlerutil"
 	"errors"
 	"log/slog"
 	"net/http"
 
-	"github.com/StradaOne/messenger/gateway/internal/handlerutil"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )

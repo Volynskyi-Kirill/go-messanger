@@ -116,6 +116,8 @@ func (s *Service) Create(input *CreateChatInput) (*Chat, error) {
 	return createdChat, nil
 }
 
+//TODO: after task-b will be finished: POST /api/chats/:chat_id/read - add publish message.read to RabbitMQ for direct chat
+
 func (s *Service) DeleteByID(chatID uuid.UUID) error {
 	return s.repo.DeleteByID(chatID)
 }
