@@ -9,6 +9,7 @@ import (
 )
 
 type ChatRepository interface {
+	Ping() error
 	FindByID(id uuid.UUID) (*Chat, error)
 	FindByName(name string) ([]*Chat, error)
 	FindByUser(userID uuid.UUID, query string) ([]*Chat, error)
@@ -43,6 +44,14 @@ func NewService(repo ChatRepository, memberRepo MemberRepository, p EventProduce
 		memberRepo: memberRepo,
 		producer:   p,
 	}
+}
+
+func (s *Service) HealthStatus() string {
+	if err := s.repo.Ping(); err != nil {
+		return "error"
+	}
+
+	return "ok"
 }
 
 func (s *Service) GetByID(chatID uuid.UUID) (*Chat, error) {

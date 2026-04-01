@@ -59,32 +59,24 @@ func main() {
 	chatProducer := chat.NewProducer(ch)
 	chatService := chat.NewService(chatRepo, memberRepo, chatProducer)
 	memberService := chat.NewMemberService(memberRepo, chatRepo)
+	chatHandler := chat.NewHandler(chatService)
 
 	memberConsumer := chat.NewMemberConsumer(memberRepo, ch)
 	memberConsumer.ListenChannel()
 
-	chatHandler := chat.NewHandler(chatService)
 	memberHandler := chat.NewMemberHandler(memberService)
 
 	router := gin.Default()
 	router.Use(middleware.CORSMiddleware())
 
-	router.GET("/health", func(c *gin.Context) {
-		dbStatus := "ok"
-		if err := db.Raw("SELECT 1").Error; err != nil {
-			dbStatus = "error"
-		}
-
-		c.JSON(200, gin.H{
-			"status": "ok",
-			"db":     dbStatus,
-		})
-	})
 	api := router.Group("/api")
 	{
+		api.GET("/health", chatHandler.Health)
+
 		chatsGroup := api.Group("/chats")
 		chatsGroup.Use(middleware.AuthMiddleware())
 		{
+			chatsGroup.GET("/health", chatHandler.Health)
 			chatsGroup.POST("", chatHandler.Create)
 			chatsGroup.GET("/user", chatHandler.SearchByUser)
 			chatsGroup.GET("/:chat_id", chatHandler.GetByID)

@@ -56,5 +56,17 @@ services:
                 condition: service_healthy
         env_file:
             - ./message-service/.env
+    chat-service:
+        container_name: chat-service
+        build:
+            context: .
+            dockerfile: ./chat-service/Dockerfile
+        depends_on:
+            postgres:
+                condition: service_healthy
+            rabbitmq:
+                condition: service_healthy
+        env_file:
+            - ./chat-service/.env
 volumes:
     postgres_data:

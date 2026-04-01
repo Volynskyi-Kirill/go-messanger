@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func NewMessageProxy(targetURL string) gin.HandlerFunc {
+func NewServiceProxy(targetURL string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		target, err := url.Parse(targetURL)
 		if err != nil {

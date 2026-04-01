@@ -66,7 +66,8 @@ func main() {
 
 	authHandler := auth.NewHandler(authService)
 	userHandler := user.NewHandler(userService)
-	messageProxy := proxy.NewMessageProxy(cfg.Services.MessageServiceURL)
+	messageProxy := proxy.NewServiceProxy(cfg.Services.MessageServiceURL)
+	chatProxy := proxy.NewServiceProxy(cfg.Services.ChatServiceURL)
 
 	router := gin.Default()
 	router.Use(middleware.CORSMiddleware())
@@ -100,6 +101,23 @@ func main() {
 			messagesGroup.DELETE("/:id", messageProxy)
 			messagesGroup.PUT("/:id", messageProxy)
 			messagesGroup.POST("/search", messageProxy)
+		}
+
+		chatsGroup := api.Group("/chats")
+		chatsGroup.Use(middleware.AuthMiddleware(authService))
+		{
+			chatsGroup.GET("/health", chatProxy)
+			chatsGroup.POST("", chatProxy)
+			chatsGroup.GET("/user", chatProxy)
+			chatsGroup.GET("/:chat_id", chatProxy)
+			chatsGroup.GET("/name/:name", chatProxy)
+			chatsGroup.DELETE("/:chat_id", chatProxy)
+			chatsGroup.POST("/:chat_id/read", chatProxy)
+
+			chatsGroup.POST("/:chat_id/members", chatProxy)
+			chatsGroup.DELETE("/:chat_id/members/:user_id", chatProxy)
+			chatsGroup.POST("/:chat_id/leave", chatProxy)
+			chatsGroup.POST("/:chat_id/members/:user_id/promote", chatProxy)
 		}
 	}
 

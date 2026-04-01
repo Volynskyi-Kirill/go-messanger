@@ -118,3 +118,37 @@ func TestChatService_Read(t *testing.T) {
 		})
 	}
 }
+
+func TestChatService_HealthStatus(t *testing.T) {
+	testCases := []struct {
+		testName string
+		pingErr  error
+		want     string
+	}{
+		{
+			testName: "repo healthy",
+			want:     "ok",
+		},
+		{
+			testName: "repo unavailable",
+			pingErr:  errors.New("boom"),
+			want:     "error",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.testName, func(t *testing.T) {
+			chatRepo := &mockChatRepo{}
+			if tc.pingErr != nil {
+				chatRepo.On("Ping").Return(tc.pingErr).Once()
+			} else {
+				chatRepo.On("Ping").Return(nil).Once()
+			}
+
+			service := NewService(chatRepo, &mockMemberRepo{}, &mockEventProducer{})
+
+			assert.Equal(t, tc.want, service.HealthStatus())
+			chatRepo.AssertExpectations(t)
+		})
+	}
+}

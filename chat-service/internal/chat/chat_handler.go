@@ -23,6 +23,13 @@ func NewHandler(s *Service) *Handler {
 	return &Handler{service: s}
 }
 
+func (h *Handler) Health(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{
+		"status": "ok",
+		"db":     h.service.HealthStatus(),
+	})
+}
+
 func (h *Handler) GetByID(c *gin.Context) {
 	idStr := c.Param("chat_id")
 	id, err := uuid.Parse(idStr)

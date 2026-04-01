@@ -104,7 +104,7 @@ tasks:
         dotenv:
             - .env.test
         cmds:
-            - go test -v ./internal/...
+            - cd gateway && go test -v ./internal/...
 
     db-test-up:
         aliases: [dbtu]

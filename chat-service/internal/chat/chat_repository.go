@@ -20,6 +20,10 @@ func NewRepository(db *gorm.DB) *Repository {
 	return &Repository{db: db}
 }
 
+func (r *Repository) Ping() error {
+	return r.db.Raw("SELECT 1").Error
+}
+
 func (r *Repository) FindByID(id uuid.UUID) (*Chat, error) {
 	var c Chat
 	err := r.db.Preload("Creator").First(&c, "id = ?", id).Error
