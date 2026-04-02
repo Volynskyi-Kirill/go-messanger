@@ -162,9 +162,12 @@ func (s *Service) Delete(userID, messageID uuid.UUID) error {
 }
 
 // GetByChatID TODO: check if chat exists
+//TODO check that user is part of chat (before give him chat history)
 func (s *Service) GetByChatID(chatID uuid.UUID, createdAt string, limit int) ([]*Message, *string, error) {
 	var t time.Time
 	var err error
+
+
 
 	if createdAt == "" {
 		t = time.Time{}
