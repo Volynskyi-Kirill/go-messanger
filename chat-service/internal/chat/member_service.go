@@ -57,7 +57,7 @@ func (s *MemberService) AddMemberToChat(input *AddMemberToChatInput, requesterID
 		return nil, ErrAddMemberToDirectChat
 	}
 
-	err = s.mustBeAdmin(input.ChatID, requesterID)
+	err = s.chatMemberMustBeAdmin(input.ChatID, requesterID)
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +99,7 @@ func (s *MemberService) DeleteMemberFromChat(chatID uuid.UUID, userID uuid.UUID,
 		return ErrDeletingChatCreator
 	}
 
-	err = s.mustBeAdmin(chatID, requesterID)
+	err = s.chatMemberMustBeAdmin(chatID, requesterID)
 	if err != nil {
 		return err
 	}
@@ -149,7 +149,7 @@ func (s *MemberService) LeaveFromChat(chatID uuid.UUID, userID uuid.UUID) error 
 }
 
 func (s *MemberService) PromoteToAdmin(chatID, memberID, requesterID uuid.UUID) (*ChatMember, error) {
-	err := s.mustBeAdmin(chatID, requesterID)
+	err := s.chatMemberMustBeAdmin(chatID, requesterID)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +176,7 @@ func (s *MemberService) PromoteToAdmin(chatID, memberID, requesterID uuid.UUID) 
 	return member, err
 }
 
-func (s *MemberService) mustBeAdmin(chatID, requesterID uuid.UUID) error {
+func (s *MemberService) chatMemberMustBeAdmin(chatID, requesterID uuid.UUID) error {
 	requester, err := s.memberRepo.FindChatMember(chatID, requesterID)
 	if err != nil {
 		if errors.Is(err, ErrChatMemberNotFound) {

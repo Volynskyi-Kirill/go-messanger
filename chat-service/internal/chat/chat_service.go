@@ -29,20 +29,22 @@ type EventProducer interface {
 }
 
 type Service struct {
-	repo       ChatRepository
-	memberRepo MemberRepository
-	producer   EventProducer
+	repo          ChatRepository
+	memberRepo    MemberRepository
+	memberService MemberService
+	producer      EventProducer
 }
 
 var (
 	ErrSenderNotFound = errors.New("sender not found in direct chat")
 )
 
-func NewService(repo ChatRepository, memberRepo MemberRepository, p EventProducer) *Service {
+func NewService(repo ChatRepository, memberRepo MemberRepository, p EventProducer, memberService MemberService) *Service {
 	return &Service{
-		repo:       repo,
-		memberRepo: memberRepo,
-		producer:   p,
+		repo:          repo,
+		memberRepo:    memberRepo,
+		producer:      p,
+		memberService: memberService,
 	}
 }
 
@@ -125,9 +127,11 @@ func (s *Service) Create(input *CreateChatInput) (*Chat, error) {
 	return createdChat, nil
 }
 
-//TODO: after task-b will be finished: POST /api/chats/:chat_id/read - add publish message.read to RabbitMQ for direct chat
-
-func (s *Service) DeleteByID(chatID uuid.UUID) error {
+func (s *Service) DeleteByID(chatID uuid.UUID, requesterID uuid.UUID) error {
+	err := s.memberService.chatMemberMustBeAdmin(chatID, requesterID) //TODO: admin? or better only owner?
+	if err != nil {
+		return err
+	}
 	return s.repo.DeleteByID(chatID)
 }
 

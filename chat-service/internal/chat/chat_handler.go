@@ -127,8 +127,9 @@ func (h *Handler) DeleteByID(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": ErrMsgInvalidUuid})
 		return
 	}
+	userID := handlerutil.GetUserID(c)
 
-	err = h.service.DeleteByID(id)
+	err = h.service.DeleteByID(id, userID)
 	if err != nil {
 		slog.Error("failed to delete chat by id",
 			"err", err,

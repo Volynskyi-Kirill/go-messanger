@@ -57,8 +57,8 @@ func main() {
 	memberRepo := chat.NewMemberRepository(db)
 
 	chatProducer := chat.NewProducer(ch)
-	chatService := chat.NewService(chatRepo, memberRepo, chatProducer)
 	memberService := chat.NewMemberService(memberRepo, chatRepo)
+	chatService := chat.NewService(chatRepo, memberRepo, chatProducer, *memberService)
 	chatHandler := chat.NewHandler(chatService)
 
 	memberConsumer := chat.NewMemberConsumer(memberRepo, ch)

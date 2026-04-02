@@ -232,7 +232,7 @@ func TestMustBeAdmin(t *testing.T) {
 
 			tc.setup(memberRepo, chatID, requesterID)
 
-			err := service.mustBeAdmin(chatID, requesterID)
+			err := service.chatMemberMustBeAdmin(chatID, requesterID)
 
 			if tc.wantErr != nil {
 				assert.ErrorIs(t, err, tc.wantErr)

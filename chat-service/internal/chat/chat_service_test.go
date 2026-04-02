@@ -93,7 +93,7 @@ func TestChatService_Read(t *testing.T) {
 			memberRepo := &mockMemberRepo{}
 			chatRepo := &mockChatRepo{}
 			producer := &mockEventProducer{}
-			service := NewService(chatRepo, memberRepo, producer)
+			service := NewService(chatRepo, memberRepo, producer, MemberService{})
 
 			chatID := uuid.New()
 			userID := uuid.New()
@@ -145,7 +145,7 @@ func TestChatService_HealthStatus(t *testing.T) {
 				chatRepo.On("Ping").Return(nil).Once()
 			}
 
-			service := NewService(chatRepo, &mockMemberRepo{}, &mockEventProducer{})
+			service := NewService(chatRepo, &mockMemberRepo{}, &mockEventProducer{}, MemberService{})
 
 			assert.Equal(t, tc.want, service.HealthStatus())
 			chatRepo.AssertExpectations(t)
