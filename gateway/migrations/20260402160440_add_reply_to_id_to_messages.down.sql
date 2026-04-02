@@ -1,0 +1,5 @@
+ALTER TABLE IF EXISTS messages
+DROP CONSTRAINT IF EXISTS fk_messages_reply_to_id;
+
+ALTER TABLE IF EXISTS messages
+DROP COLUMN IF EXISTS reply_to_id;

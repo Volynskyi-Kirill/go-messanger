@@ -1,0 +1,6 @@
+ALTER TABLE IF EXISTS messages
+ADD COLUMN IF NOT EXISTS reply_to_id UUID;
+
+ALTER TABLE IF EXISTS messages
+ADD CONSTRAINT fk_messages_reply_to_id
+FOREIGN KEY (reply_to_id) REFERENCES messages(id) ON DELETE SET NULL;
