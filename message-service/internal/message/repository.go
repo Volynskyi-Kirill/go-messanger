@@ -65,7 +65,10 @@ func (r *Repository) Delete(id uuid.UUID) error {
 func (r *Repository) GetByChatID(id uuid.UUID, createdAt time.Time) ([]*Message, error) {
 	var messages []*Message
 
-	q := r.db.Where("chat_id = ?", id)
+	q := r.db.Preload("Sender").
+		Preload("ReplyTo").
+		Preload("ReplyTo.Sender").
+		Where("chat_id = ?", id)
 
 	if !createdAt.IsZero() {
 		q = q.Where("created_at < ?", createdAt)
