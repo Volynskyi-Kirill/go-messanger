@@ -18,7 +18,7 @@ tasks:
     cm:
         desc: Create a new database migration
         cmds:
-            - migrate create -ext sql -dir migrations {{.MIGRATION_NAME}}
+            - cd gateway && migrate create -ext sql -dir migrations {{.MIGRATION_NAME}}
         vars:
             MIGRATION_NAME: '{{.CLI_ARGS}}'
 
