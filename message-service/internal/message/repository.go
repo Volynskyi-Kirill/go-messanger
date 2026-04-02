@@ -62,7 +62,7 @@ func (r *Repository) Delete(id uuid.UUID) error {
 	return r.db.Delete(&Message{}, "id = ?", id).Error
 }
 
-func (r *Repository) GetByChatID(id uuid.UUID, createdAt time.Time) ([]*Message, error) {
+func (r *Repository) GetByChatID(id uuid.UUID, createdAt time.Time, limit int) ([]*Message, error) {
 	var messages []*Message
 
 	q := r.db.Preload("Sender").
@@ -77,7 +77,7 @@ func (r *Repository) GetByChatID(id uuid.UUID, createdAt time.Time) ([]*Message,
 
 	err := q.
 		Order("created_at DESC").
-		Limit(50).
+		Limit(limit).
 		Find(&messages).
 		Error
 
