@@ -125,6 +125,8 @@ func (h *Handler) Delete(c *gin.Context) {
 }
 
 func (h *Handler) GetByChatID(c *gin.Context) {
+	userID := handlerutil.GetUserID(c)
+
 	id := c.Param("chat_id")
 	chatID, err := uuid.Parse(id)
 	if err != nil {
@@ -133,6 +135,7 @@ func (h *Handler) GetByChatID(c *gin.Context) {
 	}
 
 	createdAt := c.DefaultQuery("created_at", "")
+	authHeader := c.GetHeader("X-User-ID")
 	limitStr := c.DefaultQuery("limit", "50")
 	limit, err := strconv.Atoi(limitStr)
 	if err != nil {
@@ -140,7 +143,7 @@ func (h *Handler) GetByChatID(c *gin.Context) {
 		return
 	}
 
-	messages, nextCursor, err := h.service.GetByChatID(chatID, normalizeTimeQuery(createdAt), limit)
+	messages, nextCursor, err := h.service.GetByChatID(c.Request.Context(), chatID, userID, authHeader, normalizeTimeQuery(createdAt), limit)
 	if err != nil {
 		if status, messageText, mapped := mapGetByChatIDError(err); mapped {
 			c.JSON(status, gin.H{"error": messageText})

@@ -9,6 +9,7 @@ import (
 	"message-service/pkg/config"
 	"message-service/pkg/database"
 	"message-service/pkg/middleware"
+	"net/http"
 	"os"
 	"strings"
 	"time"
@@ -20,6 +21,7 @@ import (
 const (
 	rabbitMQConnectMaxAttempts = 15
 	rabbitMQConnectRetryDelay  = 2 * time.Second
+	httpClientTimeout          = 5 * time.Second
 )
 
 func main() {
@@ -45,7 +47,9 @@ func main() {
 
 	producer := message.NewProducer(ch)
 	messageRepo := message.NewRepository(db)
-	messageService := message.NewService(messageRepo, *producer)
+	httpClient := &http.Client{Timeout: httpClientTimeout}
+	chatClient := message.NewChatHTTPClient(cfg.Services.ChatServiceURL, httpClient)
+	messageService := message.NewService(messageRepo, *producer, chatClient)
 	messageHandler := message.NewHandler(messageService)
 
 	router := gin.Default()

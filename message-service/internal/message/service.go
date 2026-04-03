@@ -43,12 +43,13 @@ type SearchMessageInput struct {
 }
 
 type Service struct {
-	repo     MessageRepository
-	producer Producer
+	repo       MessageRepository
+	producer   Producer
+	chatClient ChatClient
 }
 
-func NewService(repo MessageRepository, p Producer) *Service {
-	return &Service{repo: repo, producer: p}
+func NewService(repo MessageRepository, p Producer, chat ChatClient) *Service {
+	return &Service{repo: repo, producer: p, chatClient: chat}
 }
 
 func (s *Service) HealthStatus() string {
@@ -161,13 +162,14 @@ func (s *Service) Delete(userID, messageID uuid.UUID) error {
 	return nil
 }
 
-// GetByChatID TODO: check if chat exists
-//TODO check that user is part of chat (before give him chat history)
-func (s *Service) GetByChatID(chatID uuid.UUID, createdAt string, limit int) ([]*Message, *string, error) {
+func (s *Service) GetByChatID(ctx context.Context, chatID, userID uuid.UUID, authHeader, createdAt string, limit int) ([]*Message, *string, error) {
 	var t time.Time
 	var err error
 
-
+	err = s.chatClient.CheckMembership(ctx, chatID, userID, authHeader)
+	if err != nil {
+		return nil, nil, fmt.Errorf("error getting message: %w", err)
+	}
 
 	if createdAt == "" {
 		t = time.Time{}
