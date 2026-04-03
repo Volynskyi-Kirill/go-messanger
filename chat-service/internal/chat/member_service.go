@@ -9,6 +9,7 @@ import (
 
 var (
 	ErrRequesterNotFound          = errors.New("requester is not a member of this chat")
+	ErrUserNotChatMember          = errors.New("user is not a member of this chat")
 	ErrNotAdmin                   = errors.New("user is not an admin")
 	ErrUserAlreadyChatMember      = errors.New("user is already a member of this chat")
 	ErrAddMemberToDirectChat      = errors.New("cannot add member to direct chat")
@@ -174,6 +175,23 @@ func (s *MemberService) PromoteToAdmin(chatID, memberID, requesterID uuid.UUID) 
 	err = s.memberRepo.Update(member)
 
 	return member, err
+}
+
+func (s *MemberService) IsChatMember(chatID, userID uuid.UUID) (bool, error) {
+	_, err := s.chatRepo.FindByID(chatID)
+	if err != nil {
+		return false, err
+	}
+
+	_, err = s.memberRepo.FindChatMember(chatID, userID)
+	if err != nil {
+		if errors.Is(err, ErrChatMemberNotFound) {
+			return false, nil
+		}
+		return false, err
+	}
+
+	return true, nil
 }
 
 func (s *MemberService) chatMemberMustBeAdmin(chatID, requesterID uuid.UUID) error {

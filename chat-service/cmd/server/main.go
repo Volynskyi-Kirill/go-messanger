@@ -86,6 +86,7 @@ func main() {
 
 			chatsGroup.POST("/:chat_id/members", memberHandler.AddMember)
 			chatsGroup.DELETE("/:chat_id/members/:user_id", memberHandler.DeleteMember)
+			chatsGroup.GET("/:chat_id/members/:user_id/exists", memberHandler.IsMember)
 			chatsGroup.POST("/:chat_id/leave", memberHandler.Leave)
 			chatsGroup.POST("/:chat_id/members/:user_id/promote", memberHandler.Promote)
 		}

@@ -385,6 +385,68 @@ func TestLeaveFromChat(t *testing.T) {
 	}
 }
 
+func TestIsChatMember(t *testing.T) {
+	testCases := []struct {
+		testName string
+		setup    func(memberRepo *mockMemberRepo, chatRepo *mockChatRepo, chatID uuid.UUID, userID uuid.UUID)
+		want     bool
+		wantErr  error
+	}{
+		{
+			testName: "chat not found",
+			setup: func(memberRepo *mockMemberRepo, chatRepo *mockChatRepo, chatID uuid.UUID, userID uuid.UUID) {
+				chatRepo.On("FindByID", chatID).Return(nil, ErrChatNotFound).Once()
+			},
+			want:    false,
+			wantErr: ErrChatNotFound,
+		},
+		{
+			testName: "user is not chat member",
+			setup: func(memberRepo *mockMemberRepo, chatRepo *mockChatRepo, chatID uuid.UUID, userID uuid.UUID) {
+				chatRepo.On("FindByID", chatID).Return(&Chat{ID: chatID}, nil).Once()
+				memberRepo.On("FindChatMember", chatID, userID).Return(nil, ErrChatMemberNotFound).Once()
+			},
+			want:    false,
+			wantErr: nil,
+		},
+		{
+			testName: "user is chat member",
+			setup: func(memberRepo *mockMemberRepo, chatRepo *mockChatRepo, chatID uuid.UUID, userID uuid.UUID) {
+				chatRepo.On("FindByID", chatID).Return(&Chat{ID: chatID}, nil).Once()
+				memberRepo.On("FindChatMember", chatID, userID).Return(&ChatMember{ChatID: chatID, UserID: userID}, nil).Once()
+			},
+			want:    true,
+			wantErr: nil,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.testName, func(t *testing.T) {
+			memberRepo := &mockMemberRepo{}
+			chatRepo := &mockChatRepo{}
+			service := NewMemberService(memberRepo, chatRepo)
+
+			chatID := uuid.New()
+			userID := uuid.New()
+
+			tc.setup(memberRepo, chatRepo, chatID, userID)
+
+			isMember, err := service.IsChatMember(chatID, userID)
+
+			if tc.wantErr != nil {
+				assert.ErrorIs(t, err, tc.wantErr)
+			} else {
+				assert.NoError(t, err)
+			}
+
+			assert.Equal(t, tc.want, isMember)
+
+			memberRepo.AssertExpectations(t)
+			chatRepo.AssertExpectations(t)
+		})
+	}
+}
+
 func TestPromoteToAdmin(t *testing.T) {
 	testCases := []struct {
 		testName string

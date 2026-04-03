@@ -178,3 +178,40 @@ func (h *MemberHandler) Promote(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"member": member})
 }
+
+func (h *MemberHandler) IsMember(c *gin.Context) {
+	chatID, err := uuid.Parse(c.Param("chat_id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": ErrMsgInvalidUuid})
+		return
+	}
+
+	userID, err := uuid.Parse(c.Param("user_id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": ErrMsgInvalidUuid})
+		return
+	}
+
+	isMember, err := h.service.IsChatMember(chatID, userID)
+	if err != nil {
+		if errors.Is(err, ErrChatNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{})
+			return
+		}
+
+		slog.Error("failed to check chat membership",
+			"err", err,
+			"chat_id", chatID,
+			"user_id", userID,
+		)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": ErrMsgInternalError})
+		return
+	}
+
+	if !isMember {
+		c.JSON(http.StatusForbidden, gin.H{"error": ErrUserNotChatMember.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"is_member": true})
+}
