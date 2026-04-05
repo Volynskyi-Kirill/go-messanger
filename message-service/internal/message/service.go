@@ -166,6 +166,10 @@ func (s *Service) GetByChatID(ctx context.Context, chatID, userID uuid.UUID, aut
 	var t time.Time
 	var err error
 
+	if err := validateLimit(limit); err != nil {
+		return nil, nil, err
+	}
+
 	err = s.chatClient.CheckMembership(ctx, chatID, userID, authHeader)
 	if err != nil {
 		return nil, nil, fmt.Errorf("error getting message: %w", err)

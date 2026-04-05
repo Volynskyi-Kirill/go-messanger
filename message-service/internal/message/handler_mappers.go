@@ -52,7 +52,7 @@ func mapDeleteError(err error) (status int, message string, mapped bool) {
 }
 
 func mapGetByChatIDError(err error) (status int, message string, mapped bool) {
-	if errors.Is(err, ErrInvalidCreatedAtFormat) {
+	if errors.Is(err, ErrInvalidCreatedAtFormat) || errors.Is(err, ErrLimitOutOfBounds) {
 		return http.StatusBadRequest, err.Error(), true
 	}
 
