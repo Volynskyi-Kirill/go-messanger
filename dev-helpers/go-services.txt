@@ -1,0 +1,6 @@
+# Paths relative to repository root
+# "." means repository root itself.
+.
+gateway
+message-service
+chat-service
