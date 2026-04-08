@@ -4,3 +4,4 @@
 gateway
 message-service
 chat-service
+ws-gateway

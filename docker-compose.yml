@@ -43,6 +43,8 @@ services:
             - '8080:8080'
         env_file:
             - ./gateway/.env
+    
+    #TODO: ws-gateway
 
     message-service:
         container_name: message-service
