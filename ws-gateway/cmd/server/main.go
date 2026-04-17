@@ -29,11 +29,13 @@ func main() {
 	})
 
 	router := gin.New()
+
 	router.GET("/ws", middleware.AuthMiddleware(), func(c *gin.Context) {
 		id, _ := c.Get("user_id")
 		log.Printf("user connected %s", id)
 		m.HandleRequest(c.Writer, c.Request)
 	})
+
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
 			"status:": "ok",
