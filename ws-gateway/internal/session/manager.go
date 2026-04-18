@@ -3,6 +3,7 @@ package session
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"sync"
 
@@ -59,6 +60,7 @@ func (sm *SessionManager) Register(userID uuid.UUID, session *melody.Session) {
 		}
 	}
 
+	slog.Info("new session registered", slog.String("user_id", userID.String()))
 	sm.sessions[userID] = append(sessions, session)
 }
 
@@ -74,6 +76,7 @@ func (sm *SessionManager) Unregister(userID uuid.UUID, session *melody.Session) 
 	for i, s := range userSessions {
 		if s == session {
 			userSessions = slices.Delete(userSessions, i, i+1)
+			slog.Info("this session closed", slog.String("user_id", userID.String()))
 			break
 		}
 	}

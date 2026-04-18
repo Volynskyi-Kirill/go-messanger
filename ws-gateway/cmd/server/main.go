@@ -21,7 +21,9 @@ func main() {
 	m := melody.New()
 
 	m.HandleConnect(func(s *melody.Session) {
-		log.Println("new session")
+		//todo: move to handlares file (use auth as a function)
+		// id, _ := c.Get("user_id")
+		// id, _ :=
 	})
 
 	m.HandleDisconnect(func(s *melody.Session) {
@@ -31,8 +33,6 @@ func main() {
 	router := gin.New()
 
 	router.GET("/ws", middleware.AuthMiddleware(), func(c *gin.Context) {
-		id, _ := c.Get("user_id")
-		log.Printf("user connected %s", id)
 		m.HandleRequest(c.Writer, c.Request)
 	})
 
