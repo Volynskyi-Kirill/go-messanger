@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"ws-gateway/internal/session"
 	"ws-gateway/pkg/config"
-	"ws-gateway/pkg/middleware"
 
 	"github.com/gin-gonic/gin"
 	"github.com/olahol/melody"
@@ -18,21 +18,16 @@ func main() {
 	logger := initLogger(cfg.Server.AppLogMod)
 	slog.SetDefault(logger)
 
+	sessionManager := session.NewSessionManager()
+	wsHandler := session.NewHandler(sessionManager)
+
 	m := melody.New()
-
-	m.HandleConnect(func(s *melody.Session) {
-		//todo: move to handlares file (use auth as a function)
-		// id, _ := c.Get("user_id")
-		// id, _ :=
-	})
-
-	m.HandleDisconnect(func(s *melody.Session) {
-		log.Println("session closed")
-	})
+	m.HandleConnect(wsHandler.HandleConnect)
+	m.HandleDisconnect(wsHandler.HandleDisconnect)
 
 	router := gin.New()
 
-	router.GET("/ws", middleware.AuthMiddleware(), func(c *gin.Context) {
+	router.GET("/ws", func(c *gin.Context) {
 		m.HandleRequest(c.Writer, c.Request)
 	})
 
