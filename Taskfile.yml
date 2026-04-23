@@ -34,8 +34,8 @@ tasks:
         cmds:
             - '{{.DOCKER_COMPOSE_DEV}} up -d'
 
-    docker-compose-dev-build:
-        aliases: [dcdb, ddb]
+    docker-compose-dev-up-build:
+        aliases: [dcdub, ddub]
         desc: Rebuild and start Docker containers with dev override
         cmds:
             - '{{.DOCKER_COMPOSE_DEV}} up -d --build'
@@ -64,8 +64,8 @@ tasks:
         vars:
             SERVICE_NAME: '{{.CLI_ARGS}}'
 
-    docker-compose-dev-build-service:
-        aliases: [dcdbs, ddbs]
+    docker-compose-dev-up-build-service:
+        aliases: [dcdubs, ddubs]
         desc: Rebuild and start a specific service in dev mode
         cmds:
             - '{{.DOCKER_COMPOSE_DEV}} up -d --build {{.SERVICE_NAME}}'
