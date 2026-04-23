@@ -10,6 +10,7 @@ import (
 	"message-service/pkg/database"
 	pkafka "message-service/pkg/kafka"
 	"message-service/pkg/middleware"
+	"messenger/shared/kafka/events"
 	"net/http"
 	"os"
 	"strings"
@@ -46,7 +47,7 @@ func main() {
 	defer conn.Close()
 	defer ch.Close()
 
-	kafkaWriter := pkafka.NewWriter(cfg.Kafka.KafkaBrokers, cfg.Kafka.KafkaTopic)
+	kafkaWriter := pkafka.NewWriter(cfg.Kafka.KafkaBrokers, events.MessageTopic)
 	defer kafkaWriter.Close()
 
 	producer := message.NewProducer(ch)

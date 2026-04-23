@@ -27,7 +27,6 @@ type BrokerConfig struct {
 
 type KafkaConfig struct {
 	KafkaBrokers []string
-	KafkaTopic   string
 }
 
 type Services struct {
@@ -57,7 +56,6 @@ func Load() *Config {
 		},
 		Kafka: KafkaConfig{
 			KafkaBrokers: getKafkaBrokers("KAFKA_BROKERS", "kafka:9092"),
-			KafkaTopic:   getEnv("KAFKA_TOPIC", "messages"),
 		},
 	}
 }
