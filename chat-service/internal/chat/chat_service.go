@@ -3,7 +3,7 @@ package chat
 import (
 	"context"
 	"errors"
-	"messenger/events"
+	"messenger/shared/rabbitmq/events"
 
 	"github.com/google/uuid"
 )

@@ -30,6 +30,9 @@ services:
             interval: 5s
             timeout: 5s
             retries: 10
+
+    #TODO: healthceck for kafka? add depend on kafka to other services
+
     kafka:
         image: confluentinc/cp-kafka:7.7.0
         env_file:

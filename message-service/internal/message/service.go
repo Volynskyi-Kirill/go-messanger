@@ -8,7 +8,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"messenger/events"
+	"messenger/shared/rabbitmq/events"
 
 	"github.com/google/uuid"
 )
