@@ -73,7 +73,7 @@ tasks:
             SERVICE_NAME: '{{.CLI_ARGS}}'
 
     docker-compose-down:
-        aliases: [dcdo, dd]
+        aliases: [dcdo, dcd]
         desc: Stop Docker containers
         cmds:
             - '{{.DOCKER_COMPOSE}} down'
@@ -91,7 +91,7 @@ tasks:
             - '{{.DOCKER_COMPOSE}} down -v'
 
     docker-compose-dev-clean:
-        aliases: [dcdc, dcd]
+        aliases: [dcdc]
         desc: Clean dev database (remove volumes)
         cmds:
             - '{{.DOCKER_COMPOSE_DEV}} down -v'

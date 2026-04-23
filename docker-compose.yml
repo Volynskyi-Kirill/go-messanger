@@ -33,6 +33,8 @@ services:
         image: confluentinc/cp-kafka:7.7.0
         env_file:
             - ./.env
+        volumes:
+            - kafka_data:/var/lib/kafka/data
         environment:
             KAFKA_NODE_ID: 1
             KAFKA_PROCESS_ROLES: broker,controller
@@ -97,3 +99,4 @@ services:
             - ./chat-service/.env
 volumes:
     postgres_data:
+    kafka_data:
