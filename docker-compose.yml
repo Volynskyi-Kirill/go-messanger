@@ -85,6 +85,7 @@ services:
                 condition: service_healthy
         env_file:
             - ./message-service/.env
+            - ./.env
     chat-service:
         container_name: chat-service
         build:

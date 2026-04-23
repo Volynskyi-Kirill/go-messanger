@@ -12,6 +12,7 @@ type Config struct {
 	Server   ServerConfig
 	Database database.Config
 	Broker   BrokerConfig
+	Kafka    KafkaConfig
 	Services Services
 }
 
@@ -22,6 +23,11 @@ type ServerConfig struct {
 
 type BrokerConfig struct {
 	URL string
+}
+
+type KafkaConfig struct {
+	KafkaBrokers []string
+	KafkaTopic   string
 }
 
 type Services struct {
@@ -49,6 +55,10 @@ func Load() *Config {
 		Services: Services{
 			ChatServiceURL: getEnv("CHAT_SERVICE_URL", "http://chat-service:8080"),
 		},
+		Kafka: KafkaConfig{
+			KafkaBrokers: getKafkaBrokers("KAFKA_BROKERS", "kafka:9092"),
+			KafkaTopic:   getEnv("KAFKA_TOPIC", "messages"),
+		},
 	}
 }
 
@@ -72,4 +82,12 @@ func parseLogMode(logModeStr string) logger.LogLevel {
 	default:
 		return logger.Info
 	}
+}
+
+func getKafkaBrokers(key, defaultValue string) []string {
+	if value := os.Getenv(key); value != "" {
+		return strings.Split(value, ",")
+	}
+
+	return []string{defaultValue}
 }
