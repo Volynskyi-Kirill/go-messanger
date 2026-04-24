@@ -7,6 +7,22 @@ import (
 	"gorm.io/gorm"
 )
 
+type ChatRole string
+
+const (
+	ChatAdminRole  ChatRole = "admin"
+	ChatMemberRole ChatRole = "member"
+)
+
+type ChatMember struct {
+	ChatID      uuid.UUID `gorm:"primaryKey" json:"chat_id"`
+	UserID      uuid.UUID `gorm:"primaryKey" json:"user_id"`
+	User        User      `json:"user,omitempty"`
+	Role        ChatRole  `json:"role"`
+	UnreadCount int64     `json:"unread_count"`
+	JoinedAt    time.Time `json:"joined_at"`
+}
+
 type User struct {
 	ID           uuid.UUID `gorm:"primaryKey;default:gen_random_uuid()" json:"id"`
 	Email        string    `json:"email"`

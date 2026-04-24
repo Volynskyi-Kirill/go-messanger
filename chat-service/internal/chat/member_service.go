@@ -90,6 +90,10 @@ func (s *MemberService) AddMemberToChat(input *AddMemberToChatInput, requesterID
 	return members, nil
 }
 
+func (s *MemberService) GetChatMembersByChatID(chatID uuid.UUID) ([]*ChatMember, error) {
+	return s.memberRepo.FindChatMembers(chatID)
+}
+
 func (s *MemberService) DeleteMemberFromChat(chatID uuid.UUID, userID uuid.UUID, requesterID uuid.UUID) error {
 	chat, err := s.chatRepo.FindByID(chatID)
 	if err != nil {

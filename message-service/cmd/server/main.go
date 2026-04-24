@@ -49,12 +49,13 @@ func main() {
 
 	kafkaWriter := pkafka.NewWriter(cfg.Kafka.KafkaBrokers, events.MessageTopic)
 	defer kafkaWriter.Close()
+	kafkaProducer := message.NewKafkaProducer(kafkaWriter)
 
 	producer := message.NewProducer(ch)
 	messageRepo := message.NewRepository(db)
 	httpClient := &http.Client{Timeout: httpClientTimeout}
 	chatClient := message.NewChatHTTPClient(cfg.Services.ChatServiceURL, httpClient)
-	messageService := message.NewService(messageRepo, *producer, chatClient)
+	messageService := message.NewService(messageRepo, *producer, chatClient, kafkaProducer)
 	messageHandler := message.NewHandler(messageService)
 
 	router := gin.Default()

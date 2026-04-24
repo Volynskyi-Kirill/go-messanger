@@ -43,13 +43,14 @@ type SearchMessageInput struct {
 }
 
 type Service struct {
-	repo       MessageRepository
-	producer   Producer
-	chatClient ChatClient
+	repo          MessageRepository
+	producer      Producer
+	kafkaProducer *KafkaProducer
+	chatClient    ChatClient
 }
 
-func NewService(repo MessageRepository, p Producer, chat ChatClient) *Service {
-	return &Service{repo: repo, producer: p, chatClient: chat}
+func NewService(repo MessageRepository, p Producer, chat ChatClient, kafkaP *KafkaProducer) *Service {
+	return &Service{repo: repo, producer: p, chatClient: chat, kafkaProducer: kafkaP}
 }
 
 func (s *Service) HealthStatus() string {
@@ -60,7 +61,7 @@ func (s *Service) HealthStatus() string {
 	return "ok"
 }
 
-func (s *Service) Create(ctx context.Context, input *CreateMessageInput) (*Message, error) {
+func (s *Service) Create(ctx context.Context, input *CreateMessageInput, authHeader string) (*Message, error) {
 	if len(input.Text) == 0 {
 		return nil, ErrMessageTextRequired
 	}
@@ -108,8 +109,29 @@ func (s *Service) Create(ctx context.Context, input *CreateMessageInput) (*Messa
 		slog.Error("Failed to publish notification event",
 			"err", err,
 		)
+		return m, nil
 	}
 
+	chatMembers, err := s.chatClient.GetChatMembers(ctx, m.ChatID.String(), authHeader)
+	if err != nil {
+		slog.Error("Failed to get chat members for message created event",
+			"err", err,
+			"chat_id", m.ChatID,
+		)
+		return m, nil
+	}
+
+	userIds := make([]uuid.UUID, 0, len(chatMembers))
+	for _, member := range chatMembers {
+		userIds = append(userIds, member.UserID)
+	}
+	if err := s.kafkaProducer.Publish(ctx, userIds, *m); err != nil {
+		slog.Error("Failed to publish message created event to kafka",
+			"err", err,
+			"message_id", m.ID,
+			"chat_id", m.ChatID,
+		)
+	}
 	return m, nil
 }
 
