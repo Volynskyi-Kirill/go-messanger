@@ -10,7 +10,7 @@ func NewWriter(brokers []string, topic string) *kafka.Writer {
 	return &kafka.Writer{
 		Addr:                   kafka.TCP(brokers[0]),
 		Topic:                  topic,
-		Balancer:               &kafka.LeastBytes{},
+		Balancer:               &kafka.Hash{},
 		AllowAutoTopicCreation: true,
 		MaxAttempts:            10,
 		WriteTimeout:           10 * time.Second,
