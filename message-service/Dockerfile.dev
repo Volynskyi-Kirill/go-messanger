@@ -6,7 +6,7 @@ RUN apk add --no-cache git
 RUN go install github.com/air-verse/air@latest
 
 COPY go.mod go.sum ./
-COPY events/ ./events/
+COPY shared/ ./shared/
 COPY message-service/go.mod message-service/go.sum ./message-service/
 
 WORKDIR /app/message-service
