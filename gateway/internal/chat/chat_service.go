@@ -90,7 +90,7 @@ func (s *Service) Create(input *CreateChatInput) (*Chat, error) {
 			UserID: input.CreatorID,
 			Role:   ChatMemberRole,
 		}
-		if err := s.memberRepo.AddMemberToChat(creatorMember); err != nil {
+		if err = s.memberRepo.AddMemberToChat(creatorMember); err != nil {
 			return nil, err
 		}
 
@@ -99,7 +99,7 @@ func (s *Service) Create(input *CreateChatInput) (*Chat, error) {
 			UserID: *input.ParticipantID,
 			Role:   ChatMemberRole,
 		}
-		if err := s.memberRepo.AddMemberToChat(participantMember); err != nil {
+		if err = s.memberRepo.AddMemberToChat(participantMember); err != nil {
 			return nil, err
 		}
 	} else if c.Type == ChatGroup {
@@ -108,7 +108,7 @@ func (s *Service) Create(input *CreateChatInput) (*Chat, error) {
 			UserID: input.CreatorID,
 			Role:   ChatAdminRole,
 		}
-		if err := s.memberRepo.AddMemberToChat(ownerMember); err != nil {
+		if err = s.memberRepo.AddMemberToChat(ownerMember); err != nil {
 			return nil, err
 		}
 	}
