@@ -7,6 +7,25 @@ import (
 	"gorm.io/gorm"
 )
 
+type User struct {
+	ID        uuid.UUID `gorm:"primaryKey;default:gen_random_uuid()" json:"id"`
+	Email     string    `json:"email"`
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type ChatType string
+
+type Chat struct {
+	ID        uuid.UUID `gorm:"primaryKey;default:gen_random_uuid()" json:"id"`
+	Type      ChatType  `json:"type"`
+	Name      *string   `json:"name"`
+	CreatorID uuid.UUID `json:"creator_id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
 type Message struct {
 	ID        uuid.UUID      `gorm:"type:uuid;primary_key;default:gen_random_uuid()"  json:"id"`
 	ChatID    uuid.UUID      `json:"chat_id"`
@@ -18,6 +37,8 @@ type Message struct {
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
 	ReplyToID *uuid.UUID     `json:"reply_to_id"`
+	User      *User          `gorm:"foreignKey:UserID;references:ID" json:"user"`
+	Chat      *Chat          `gorm:"foreignKey:ChatID;references:ID" json:"chat"`
 }
 
 type Search struct {
