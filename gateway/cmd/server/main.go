@@ -10,7 +10,6 @@ import (
 
 	"github.com/StradaOne/messenger/gateway/internal/auth"
 	"github.com/StradaOne/messenger/gateway/internal/chat"
-	"github.com/StradaOne/messenger/gateway/internal/notification"
 	"github.com/StradaOne/messenger/gateway/internal/user"
 	"github.com/StradaOne/messenger/gateway/pkg/broker"
 	"github.com/StradaOne/messenger/gateway/pkg/config"
@@ -47,9 +46,6 @@ func main() {
 	defer conn.Close()
 	defer ch.Close()
 
-	notificationService := notification.NewService(ch)
-	notificationService.Start()
-
 	userRepo := user.NewRepository(db)
 	chatRepo := chat.NewRepository(db)
 	memberRepo := chat.NewMemberRepository(db)
@@ -65,7 +61,8 @@ func main() {
 	userHandler := user.NewHandler(userService)
 	chatHandler := chat.NewHandler(chatService)
 	memberHandler := chat.NewMemberHandler(memberService)
-	messageProxy := proxy.NewMessageProxy(cfg.Services.MessageServiceURL)
+	messageProxy := proxy.NewServiceProxy(cfg.Services.MessageServiceURL)
+	notificationProxy := proxy.NewServiceProxy(cfg.Services.NotificationServiceURL)
 
 	router := gin.Default()
 	router.Use(middleware.CORSMiddleware())
@@ -115,6 +112,14 @@ func main() {
 			messagesGroup.DELETE("/:id", messageProxy)
 			messagesGroup.PUT("/:id", messageProxy)
 			messagesGroup.POST("/search", messageProxy)
+		}
+
+		{
+			notificationsGroup := api.Group("/notifications")
+			{
+				notificationsGroup.GET("/health", notificationProxy)
+
+			}
 		}
 	}
 

@@ -32,7 +32,8 @@ type BrokerConfig struct {
 }
 
 type Services struct {
-	MessageServiceURL string
+	MessageServiceURL      string
+	NotificationServiceURL string
 }
 
 func Load() *Config {
@@ -62,7 +63,8 @@ func Load() *Config {
 			URL: getEnv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/"),
 		},
 		Services: Services{
-			MessageServiceURL: getEnv("MESSAGE_SERVICE_URL", "http://localhost:8081"),
+			MessageServiceURL:      getEnv("MESSAGE_SERVICE_URL", "http://localhost:8080"),
+			NotificationServiceURL: getEnv("NOTIFICATION_SERVICE_URL", "http://localhost:8080"),
 		},
 	}
 }
