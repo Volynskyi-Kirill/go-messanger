@@ -128,7 +128,7 @@ func (s *Service) Create(input *CreateChatInput) (*Chat, error) {
 }
 
 func (s *Service) DeleteByID(chatID uuid.UUID, requesterID uuid.UUID) error {
-	err := s.memberService.chatMemberMustBeAdmin(chatID, requesterID) //TODO: admin? or better only owner?
+	err := s.memberService.IsAdmin(chatID, requesterID)
 	if err != nil {
 		return err
 	}
