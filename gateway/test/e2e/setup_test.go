@@ -11,7 +11,7 @@ import (
 
 	"github.com/StradaOne/messenger/gateway/internal/auth"
 	"github.com/StradaOne/messenger/gateway/internal/user"
-	"github.com/StradaOne/messenger/gateway/pkg/broker"
+	//"github.com/StradaOne/messenger/gateway/pkg/broker"
 	"github.com/StradaOne/messenger/gateway/pkg/config"
 	"github.com/StradaOne/messenger/gateway/pkg/database"
 	"github.com/StradaOne/messenger/gateway/pkg/middleware"
@@ -65,14 +65,14 @@ func setupTestServer(t *testing.T) (string, *gorm.DB) {
 	truncateAll(t, db)
 
 	//TODO: add start notification service from task-b
-	conn, ch, err := broker.Connect(cfg.Broker.URL)
-	for attempt := 1; err != nil && attempt < brokerConnectMaxAttempts; attempt++ {
-		time.Sleep(brokerConnectRetryDelay)
-		conn, ch, err = broker.Connect(cfg.Broker.URL)
-	}
-	if err != nil {
-		t.Fatalf("Failed to connect to RabbitMQ: %v", err)
-	}
+	//conn, ch, err := broker.Connect(cfg.Broker.URL)
+	//for attempt := 1; err != nil && attempt < brokerConnectMaxAttempts; attempt++ {
+	//	time.Sleep(brokerConnectRetryDelay)
+	//	//conn, ch, err = broker.Connect(cfg.Broker.URL)
+	//}
+	//if err != nil {
+	//	t.Fatalf("Failed to connect to RabbitMQ: %v", err)
+	//}
 
 	userRepo := user.NewRepository(db)
 	//chatRepo := chat.NewRepository(db)
@@ -157,8 +157,8 @@ func setupTestServer(t *testing.T) (string, *gorm.DB) {
 		defer cancel()
 		srv.Shutdown(ctx)
 
-		ch.Close()
-		conn.Close()
+		//ch.Close()
+		//conn.Close()
 
 		truncateAll(t, db)
 		sqlDB, _ := db.DB()

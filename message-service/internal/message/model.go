@@ -8,12 +8,22 @@ import (
 )
 
 type User struct {
-	ID           uuid.UUID `gorm:"primaryKey;default:gen_random_uuid()" json:"id"`
-	Email        string    `json:"email"`
-	Name         string    `json:"name"`
-	PasswordHash string    `json:"-"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	ID        uuid.UUID `gorm:"primaryKey;default:gen_random_uuid()" json:"id"`
+	Email     string    `json:"email"`
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type ChatType string
+
+type Chat struct {
+	ID        uuid.UUID `gorm:"primaryKey;default:gen_random_uuid()" json:"id"`
+	Type      ChatType  `json:"type"`
+	Name      *string   `json:"name"`
+	CreatorID uuid.UUID `json:"creator_id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type Message struct {
@@ -29,6 +39,8 @@ type Message struct {
 	UpdatedAt time.Time      `json:"updated_at"`
 	ReplyToID *uuid.UUID     `json:"reply_to_id"`
 	ReplyTo   *Message       `gorm:"foreignKey:ReplyToID" json:"reply_to,omitempty"`
+	User      *User          `gorm:"foreignKey:UserID;references:ID" json:"user"`
+	Chat      *Chat          `gorm:"foreignKey:ChatID;references:ID" json:"chat"`
 }
 
 type Search struct {

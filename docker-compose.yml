@@ -56,6 +56,20 @@ services:
                 condition: service_healthy
         env_file:
             - ./message-service/.env
+
+    notification-service:
+      container_name: notification-service
+      build:
+        context: .
+        dockerfile: ./notification-service/Dockerfile
+      depends_on:
+        postgres:
+          condition: service_healthy
+        rabbitmq:
+          condition: service_healthy
+      env_file:
+        - ./notification-service/.env
+
     chat-service:
         container_name: chat-service
         build:

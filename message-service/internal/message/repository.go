@@ -99,15 +99,18 @@ func (r *Repository) FindByID(id uuid.UUID) (*Message, error) {
 func (r *Repository) Search(search *Search, createdAt time.Time) ([]*Message, error) {
 	var messages []*Message
 
-	q := r.db.Where("user_id = ?", search.UserID)
+	q := r.db.Preload("User").
+		Preload("Chat").
+		Joins("JOIN chat_members ON chat_members.chat_id = messages.chat_id").
+		Where("chat_members.user_id = ?", search.UserID)
 
 	if !createdAt.IsZero() {
-		q = q.Where("created_at < ?", createdAt)
+		q = q.Where("messages.created_at < ?", createdAt)
 	}
 
 	err := q.
-		Where("text ILIKE ?", "%"+search.Query+"%").
-		Order("created_at DESC").
+		Where("messages.text ILIKE ?", "%"+search.Query+"%").
+		Order("messages.created_at DESC").
 		Limit(50).
 		Find(&messages).
 		Error
