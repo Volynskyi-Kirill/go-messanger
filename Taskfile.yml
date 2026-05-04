@@ -18,7 +18,7 @@ tasks:
     cm:
         desc: Create a new database migration
         cmds:
-            - migrate create -ext sql -dir migrations {{.MIGRATION_NAME}}
+            - cd gateway && migrate create -ext sql -dir migrations {{.MIGRATION_NAME}}
         vars:
             MIGRATION_NAME: '{{.CLI_ARGS}}'
 
@@ -28,14 +28,14 @@ tasks:
         cmds:
             - '{{.DOCKER_COMPOSE}} up -d'
 
-    docker-compose-up-dev:
-        aliases: [dcud, dud]
+    docker-compose-dev-up:
+        aliases: [dcdu, ddu]
         desc: Start Docker containers with dev override
         cmds:
             - '{{.DOCKER_COMPOSE_DEV}} up -d'
 
-    docker-compose-up-dev-build:
-        aliases: [dcudb, dudb]
+    docker-compose-dev-build:
+        aliases: [dcdb, ddb]
         desc: Rebuild and start Docker containers with dev override
         cmds:
             - '{{.DOCKER_COMPOSE_DEV}} up -d --build'
@@ -48,8 +48,8 @@ tasks:
         vars:
             SERVICE_NAME: '{{.CLI_ARGS}}'
 
-    docker-compose-logs-dev:
-        aliases: [dcld, dld]
+    docker-compose-dev-logs:
+        aliases: [dcdl, ddl]
         desc: Follow logs in dev mode for a specific service
         cmds:
             - '{{.DOCKER_COMPOSE_DEV}} logs -f {{.SERVICE_NAME}}'
@@ -64,8 +64,8 @@ tasks:
         vars:
             SERVICE_NAME: '{{.CLI_ARGS}}'
 
-    docker-compose-up-dev-build-service:
-        aliases: [dcudbs, dudbs]
+    docker-compose-dev-build-service:
+        aliases: [dcdbs, ddbs]
         desc: Rebuild and start a specific service in dev mode
         cmds:
             - '{{.DOCKER_COMPOSE_DEV}} up -d --build {{.SERVICE_NAME}}'
@@ -78,8 +78,8 @@ tasks:
         cmds:
             - '{{.DOCKER_COMPOSE}} down'
 
-    docker-compose-down-dev:
-        aliases: [dcdod, ddd]
+    docker-compose-dev-down:
+        aliases: [dcdd, ddd]
         desc: Stop Docker containers in dev mode
         cmds:
             - '{{.DOCKER_COMPOSE_DEV}} down'
@@ -90,8 +90,8 @@ tasks:
         cmds:
             - '{{.DOCKER_COMPOSE}} down -v'
 
-    docker-compose-clean-dev:
-        aliases: [dccd, dcd]
+    docker-compose-dev-clean:
+        aliases: [dcdc, dcd]
         desc: Clean dev database (remove volumes)
         cmds:
             - '{{.DOCKER_COMPOSE_DEV}} down -v'
@@ -104,7 +104,7 @@ tasks:
         dotenv:
             - .env.test
         cmds:
-            - go test -v ./internal/...
+            - cd gateway && go test -v ./internal/...
 
     db-test-up:
         aliases: [dbtu]

@@ -30,6 +30,7 @@ type Message struct {
 	ID        uuid.UUID      `gorm:"type:uuid;primary_key;default:gen_random_uuid()"  json:"id"`
 	ChatID    uuid.UUID      `json:"chat_id"`
 	UserID    uuid.UUID      `json:"user_id"`
+	Sender    User           `gorm:"foreignKey:UserID" json:"sender"`
 	Text      string         `json:"text"`
 	IsRead    bool           `json:"is_read"`
 	Edited    bool           `json:"edited"`
@@ -37,6 +38,7 @@ type Message struct {
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
 	ReplyToID *uuid.UUID     `json:"reply_to_id"`
+	ReplyTo   *Message       `gorm:"foreignKey:ReplyToID" json:"reply_to,omitempty"`
 	User      *User          `gorm:"foreignKey:UserID;references:ID" json:"user"`
 	Chat      *Chat          `gorm:"foreignKey:ChatID;references:ID" json:"chat"`
 }

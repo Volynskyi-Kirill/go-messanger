@@ -4,7 +4,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/StradaOne/messenger/gateway/internal/chat"
 	"github.com/StradaOne/messenger/gateway/internal/user"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
@@ -55,40 +54,40 @@ func CreateTestUsers(t *testing.T, db *gorm.DB) []user.User {
 	return users
 }
 
-func CreateTestChat(t *testing.T, db *gorm.DB, name string, chatType chat.ChatType, creatorID uuid.UUID) chat.Chat {
-	t.Helper()
+//func CreateTestChat(t *testing.T, db *gorm.DB, name string, chatType chat.ChatType, creatorID uuid.UUID) chat.Chat {
+//	t.Helper()
+//
+//	c := chat.Chat{
+//		Type:      chatType,
+//		Name:      &name,
+//		CreatorID: creatorID,
+//	}
+//
+//	err := db.Create(&c).Error
+//	if err != nil {
+//		t.Fatalf("Failed to create test chat: %v", err)
+//	}
+//
+//	return c
+//}
 
-	c := chat.Chat{
-		Type:      chatType,
-		Name:      &name,
-		CreatorID: creatorID,
-	}
+//func NewTestChatMember(chatID, userID uuid.UUID, role chat.ChatRole) chat.ChatMember {
+//	return chat.ChatMember{
+//		ChatID: chatID,
+//		UserID: userID,
+//		Role:   role,
+//	}
+//}
 
-	err := db.Create(&c).Error
-	if err != nil {
-		t.Fatalf("Failed to create test chat: %v", err)
-	}
-
-	return c
-}
-
-func NewTestChatMember(chatID, userID uuid.UUID, role chat.ChatRole) chat.ChatMember {
-	return chat.ChatMember{
-		ChatID: chatID,
-		UserID: userID,
-		Role:   role,
-	}
-}
-
-func CreateTestChatMembers(t *testing.T, db *gorm.DB, members ...chat.ChatMember) []chat.ChatMember {
-	t.Helper()
-
-	for i := range members {
-		err := db.Create(&members[i]).Error
-		if err != nil {
-			t.Fatalf("Failed to create test chat member: %v", err)
-		}
-	}
-
-	return members
-}
+//func CreateTestChatMembers(t *testing.T, db *gorm.DB, members ...chat.ChatMember) []chat.ChatMember {
+//	t.Helper()
+//
+//	for i := range members {
+//		err := db.Create(&members[i]).Error
+//		if err != nil {
+//			t.Fatalf("Failed to create test chat member: %v", err)
+//		}
+//	}
+//
+//	return members
+//}

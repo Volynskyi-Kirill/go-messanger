@@ -35,7 +35,7 @@ func (m *mockMessageRepo) Update(msg *Message) (*Message, error) {
 	return args.Get(0).(*Message), args.Error(1)
 }
 
-func (m *mockMessageRepo) GetByChatID(chatID uuid.UUID, createdAt time.Time) ([]*Message, error) {
+func (m *mockMessageRepo) GetByChatID(chatID uuid.UUID, createdAt time.Time, limit int) ([]*Message, error) {
 	args := m.Called(chatID, createdAt)
 	return args.Get(0).([]*Message), args.Error(1)
 }

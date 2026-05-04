@@ -34,6 +34,7 @@ type BrokerConfig struct {
 type Services struct {
 	MessageServiceURL      string
 	NotificationServiceURL string
+	ChatServiceURL         string
 }
 
 func Load() *Config {
@@ -65,6 +66,7 @@ func Load() *Config {
 		Services: Services{
 			MessageServiceURL:      getEnv("MESSAGE_SERVICE_URL", "http://localhost:8080"),
 			NotificationServiceURL: getEnv("NOTIFICATION_SERVICE_URL", "http://localhost:8080"),
+			ChatServiceURL:         getEnv("CHAT_SERVICE_URL", "http://chat-service:8080"),
 		},
 	}
 }
