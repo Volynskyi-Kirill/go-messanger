@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"message-service/internal/handlerutil"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -124,6 +125,8 @@ func (h *Handler) Delete(c *gin.Context) {
 }
 
 func (h *Handler) GetByChatID(c *gin.Context) {
+	userID := handlerutil.GetUserID(c)
+
 	id := c.Param("chat_id")
 	chatID, err := uuid.Parse(id)
 	if err != nil {
@@ -132,8 +135,15 @@ func (h *Handler) GetByChatID(c *gin.Context) {
 	}
 
 	createdAt := c.DefaultQuery("created_at", "")
+	authHeader := c.GetHeader("X-User-ID")
+	limitStr := c.DefaultQuery("limit", "50")
+	limit, err := strconv.Atoi(limitStr)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "limit must be valid value!"})
+		return
+	}
 
-	messages, err := h.service.GetByChatID(chatID, normalizeTimeQuery(createdAt))
+	messages, nextCursor, err := h.service.GetByChatID(c.Request.Context(), chatID, userID, authHeader, normalizeTimeQuery(createdAt), limit)
 	if err != nil {
 		if status, messageText, mapped := mapGetByChatIDError(err); mapped {
 			c.JSON(status, gin.H{"error": messageText})
@@ -148,7 +158,7 @@ func (h *Handler) GetByChatID(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"count": len(messages), "messages": messages})
+	c.JSON(http.StatusOK, gin.H{"count": len(messages), "cursor": nextCursor, "messages": messages})
 }
 
 func (h *Handler) Search(c *gin.Context) {

@@ -19,5 +19,7 @@ var (
 	ErrOnlyOwnerCanUpdate     = errors.New("only message owner can update")
 	ErrOnlyOwnerCanDelete     = errors.New("only message owner can delete")
 	ErrChatNotFound           = errors.New("chat not found")
+	ErrUserNotChatMember      = errors.New("user is not a member of this chat")
+	ErrUnauthorized           = errors.New("unauthorized")
 	ErrUserNotFound           = errors.New("user not found")
 )

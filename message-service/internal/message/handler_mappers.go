@@ -52,8 +52,20 @@ func mapDeleteError(err error) (status int, message string, mapped bool) {
 }
 
 func mapGetByChatIDError(err error) (status int, message string, mapped bool) {
-	if errors.Is(err, ErrInvalidCreatedAtFormat) {
+	if errors.Is(err, ErrInvalidCreatedAtFormat) || errors.Is(err, ErrLimitOutOfBounds) {
 		return http.StatusBadRequest, err.Error(), true
+	}
+
+	if errors.Is(err, ErrUserNotChatMember) {
+		return http.StatusForbidden, err.Error(), true
+	}
+
+	if errors.Is(err, ErrChatNotFound) {
+		return http.StatusNotFound, err.Error(), true
+	}
+
+	if errors.Is(err, ErrUnauthorized) {
+		return http.StatusUnauthorized, err.Error(), true
 	}
 
 	return 0, "", false

@@ -17,7 +17,7 @@ type MessageRepository interface {
 	Ping() error
 	Create(*Message) (*Message, error)
 	Update(*Message) (*Message, error)
-	GetByChatID(chatID uuid.UUID, createdAt time.Time) ([]*Message, error)
+	GetByChatID(chatID uuid.UUID, createdAt time.Time, limit int) ([]*Message, error)
 	FindByID(id uuid.UUID) (*Message, error)
 	Delete(id uuid.UUID) error
 	Search(search *Search, createdAt time.Time) ([]*Message, error)
@@ -43,12 +43,13 @@ type SearchMessageInput struct {
 }
 
 type Service struct {
-	repo     MessageRepository
-	producer Producer
+	repo       MessageRepository
+	producer   Producer
+	chatClient ChatClient
 }
 
-func NewService(repo MessageRepository, p Producer) *Service {
-	return &Service{repo: repo, producer: p}
+func NewService(repo MessageRepository, p Producer, chat ChatClient) *Service {
+	return &Service{repo: repo, producer: p, chatClient: chat}
 }
 
 func (s *Service) HealthStatus() string {
@@ -161,26 +162,41 @@ func (s *Service) Delete(userID, messageID uuid.UUID) error {
 	return nil
 }
 
-// GetByChatID TODO: check if chat exists
-func (s *Service) GetByChatID(chatID uuid.UUID, createdAt string) ([]*Message, error) {
+func (s *Service) GetByChatID(ctx context.Context, chatID, userID uuid.UUID, authHeader, createdAt string, limit int) ([]*Message, *string, error) {
 	var t time.Time
 	var err error
+
+	if err := validateLimit(limit); err != nil {
+		return nil, nil, err
+	}
+
+	err = s.chatClient.CheckMembership(ctx, chatID, userID, authHeader)
+	if err != nil {
+		return nil, nil, fmt.Errorf("error getting message: %w", err)
+	}
 
 	if createdAt == "" {
 		t = time.Time{}
 	} else {
 		t, err = time.Parse(time.RFC3339Nano, createdAt)
 		if err != nil {
-			return nil, fmt.Errorf("error getting message: %w", ErrInvalidCreatedAtFormat)
+			return nil, nil, fmt.Errorf("error getting message: %w", ErrInvalidCreatedAtFormat)
 		}
 	}
 
-	m, err := s.repo.GetByChatID(chatID, t)
+	m, err := s.repo.GetByChatID(chatID, t, limit+1)
 	if err != nil {
-		return nil, fmt.Errorf("error getting message: %w", err)
+		return nil, nil, fmt.Errorf("error getting message: %w", err)
 	}
 
-	return m, nil
+	var nextCursor *string
+	if len(m) > limit {
+		m = m[:limit]
+		cursor := m[len(m)-1].CreatedAt.Format(time.RFC3339Nano)
+		nextCursor = &cursor
+	}
+
+	return m, nextCursor, nil
 }
 
 func (s *Service) Search(input *SearchMessageInput, createdAt string) ([]*Message, error) {

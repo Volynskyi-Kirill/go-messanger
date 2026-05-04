@@ -12,6 +12,7 @@ type Config struct {
 	Server   ServerConfig
 	Database database.Config
 	Broker   BrokerConfig
+	Services Services
 }
 
 type ServerConfig struct {
@@ -21,6 +22,10 @@ type ServerConfig struct {
 
 type BrokerConfig struct {
 	URL string
+}
+
+type Services struct {
+	ChatServiceURL string
 }
 
 func Load() *Config {
@@ -40,6 +45,9 @@ func Load() *Config {
 		},
 		Broker: BrokerConfig{
 			URL: getEnv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/"),
+		},
+		Services: Services{
+			ChatServiceURL: getEnv("CHAT_SERVICE_URL", "http://chat-service:8080"),
 		},
 	}
 }

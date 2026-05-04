@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/StradaOne/messenger/gateway/internal/auth"
-	"github.com/StradaOne/messenger/gateway/internal/chat"
 	"github.com/StradaOne/messenger/gateway/internal/user"
 	"github.com/StradaOne/messenger/gateway/pkg/broker"
 	"github.com/StradaOne/messenger/gateway/pkg/config"
@@ -76,19 +75,19 @@ func setupTestServer(t *testing.T) (string, *gorm.DB) {
 	}
 
 	userRepo := user.NewRepository(db)
-	chatRepo := chat.NewRepository(db)
-	memberRepo := chat.NewMemberRepository(db)
+	//chatRepo := chat.NewRepository(db)
+	//memberRepo := chat.NewMemberRepository(db)
 
 	userService := user.NewService(userRepo)
 	authService := auth.NewService(userService, cfg.JWT.Secret, cfg.JWT.Expiry)
-	chatProducer := chat.NewProducer(ch)
-	chatService := chat.NewService(chatRepo, memberRepo, chatProducer)
-	memberService := chat.NewMemberService(memberRepo, chatRepo)
+	//chatProducer := chat.NewProducer(ch)
+	//chatService := chat.NewService(chatRepo, memberRepo, chatProducer)
+	//memberService := chat.NewMemberService(memberRepo, chatRepo)
 
 	authHandler := auth.NewHandler(authService)
 	userHandler := user.NewHandler(userService)
-	chatHandler := chat.NewHandler(chatService)
-	memberHandler := chat.NewMemberHandler(memberService)
+	//chatHandler := chat.NewHandler(chatService)
+	//memberHandler := chat.NewMemberHandler(memberService)
 
 	router := gin.New()
 	router.Use(gin.Recovery())
@@ -122,20 +121,20 @@ func setupTestServer(t *testing.T) (string, *gorm.DB) {
 		//	messagesGroup.DELETE("/:id", messageHandler.Delete)
 		//}
 
-		chatsGroup := api.Group("/chats")
-		chatsGroup.Use(middleware.AuthMiddleware(authService))
-		{
-			chatsGroup.POST("", chatHandler.Create)
-			chatsGroup.GET("/user", chatHandler.SearchByUser)
-			chatsGroup.GET("/:chat_id", chatHandler.GetByID)
-			chatsGroup.GET("/name/:name", chatHandler.GetByName)
-			chatsGroup.DELETE("/:chat_id", chatHandler.DeleteByID)
-
-			chatsGroup.POST("/:chat_id/members", memberHandler.AddMember)
-			chatsGroup.DELETE("/:chat_id/members/:user_id", memberHandler.DeleteMember)
-			chatsGroup.POST("/:chat_id/leave", memberHandler.Leave)
-			chatsGroup.POST("/:chat_id/members/:user_id/promote", memberHandler.Promote)
-		}
+		//chatsGroup := api.Group("/chats")
+		//chatsGroup.Use(middleware.AuthMiddleware(authService))
+		//{
+		//	chatsGroup.POST("", chatHandler.Create)
+		//	chatsGroup.GET("/user", chatHandler.SearchByUser)
+		//	chatsGroup.GET("/:chat_id", chatHandler.GetByID)
+		//	chatsGroup.GET("/name/:name", chatHandler.GetByName)
+		//	chatsGroup.DELETE("/:chat_id", chatHandler.DeleteByID)
+		//
+		//	chatsGroup.POST("/:chat_id/members", memberHandler.AddMember)
+		//	chatsGroup.DELETE("/:chat_id/members/:user_id", memberHandler.DeleteMember)
+		//	chatsGroup.POST("/:chat_id/leave", memberHandler.Leave)
+		//	chatsGroup.POST("/:chat_id/members/:user_id/promote", memberHandler.Promote)
+		//}
 	}
 
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
