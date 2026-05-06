@@ -64,3 +64,30 @@ func Connect(url string) (*amqp.Connection, *amqp.Channel, error) {
 	slog.Info("Connected to RabbitMQ")
 	return conn, ch, nil
 }
+
+func CheckRabbitHealth(conn *amqp.Connection) error {
+	if conn == nil || conn.IsClosed() {
+		return fmt.Errorf("amqp connection is closed")
+	}
+
+	ch, err := conn.Channel()
+	if err != nil {
+		return fmt.Errorf("failed to open amqp connection channel: %w", err)
+	}
+	defer ch.Close()
+
+	err = ch.ExchangeDeclarePassive(
+		ExchangeName,
+		"topic",
+		true,
+		false,
+		false,
+		false,
+		nil,
+	)
+	if err != nil {
+		return fmt.Errorf("amqp exchange check failed: %w", err)
+	}
+
+	return nil
+}

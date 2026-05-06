@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -13,7 +14,7 @@ func NewServiceProxy(targetURL string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		target, err := url.Parse(targetURL)
 		if err != nil {
-			c.JSON(http.StatusBadGateway, gin.H{"error": "invalid message service url"})
+			c.JSON(http.StatusBadGateway, gin.H{"error": fmt.Sprintf("invalid service url: %s", targetURL)})
 			return
 		}
 
