@@ -67,7 +67,7 @@ services:
         working_dir: /app
         command: ['air', '-c', 'ws-gateway/.air.dev.toml']
         ports:
-            - '8083:8003'
+            - '8084:8003'
         env_file:
             - ./ws-gateway/.env
         volumes:
