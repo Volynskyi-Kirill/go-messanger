@@ -4,7 +4,6 @@ import (
 	"log"
 	"log/slog"
 	"os"
-	"strconv"
 	"strings"
 	"time"
 
@@ -15,6 +14,7 @@ import (
 	"github.com/StradaOne/messenger/gateway/pkg/middleware"
 	"github.com/StradaOne/messenger/gateway/pkg/proxy"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 const (
@@ -66,10 +66,9 @@ func main() {
 	})
 
 	router.GET("/ws", middleware.AuthMiddleware(authService), func(c *gin.Context) {
-		// TODO: подробнее узнать зачем вот так сделано
-		userID := c.GetInt64("user_id")
+		userID := c.MustGet("user_id").(uuid.UUID)
 
-		c.Request.Header.Set("X-User-ID", strconv.FormatInt(userID, 10))
+		c.Request.Header.Set("X-User-ID", userID.String())
 
 		wsProxy.ServeHTTP(c.Writer, c.Request)
 	})
