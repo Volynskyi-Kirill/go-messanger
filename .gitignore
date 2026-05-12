@@ -1,8 +1,10 @@
 .idea
 app.exe
 .env
+**/.env
 *.zip
 *.log
 *.db
 coverage.out
 *.sum
+**/tmp/main
