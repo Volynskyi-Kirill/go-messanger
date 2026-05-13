@@ -115,5 +115,28 @@ services:
         volumes:
             - ./:/app
 
+
+    ws-gateway:
+      container_name: ws-gateway-dev
+      image: go-6-clone-ws-gateway-dev
+      pull_policy: never
+      build:
+        context: .
+        dockerfile: ./ws-gateway/Dockerfile.dev
+      depends_on:
+        postgres:
+          condition: service_healthy
+        rabbitmq:
+          condition: service_healthy
+      working_dir: /app
+      command: [ 'air', '-c', 'ws-gateway/.air.dev.toml' ]
+      ports:
+        - '8084:8080'
+      env_file:
+        - ./ws-gateway/.env
+      volumes:
+        - ./:/app
+
+
 volumes:
     postgres_data:

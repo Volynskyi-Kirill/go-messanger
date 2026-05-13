@@ -14,6 +14,7 @@ import (
 	"github.com/StradaOne/messenger/gateway/pkg/middleware"
 	"github.com/StradaOne/messenger/gateway/pkg/proxy"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 const (
@@ -39,15 +40,37 @@ func main() {
 
 	authHandler := auth.NewHandler(authService)
 	userHandler := user.NewHandler(userService)
-	messageProxy := proxy.NewServiceProxy(cfg.Services.MessageServiceURL)
-	notificationProxy := proxy.NewServiceProxy(cfg.Services.NotificationServiceURL)
-	chatProxy := proxy.NewServiceProxy(cfg.Services.ChatServiceURL)
+
+	messageProxy, err := proxy.NewServiceProxy(cfg.Services.MessageServiceURL)
+	if err != nil {
+		log.Fatal("Failed to create proxy service:", err)
+	}
+	notificationProxy, err := proxy.NewServiceProxy(cfg.Services.NotificationServiceURL)
+	if err != nil {
+		log.Fatal("Failed to create proxy service:", err)
+	}
+	chatProxy, err := proxy.NewServiceProxy(cfg.Services.ChatServiceURL)
+	if err != nil {
+		log.Fatal("Failed to create proxy service:", err)
+	}
+	wsProxy, err := proxy.NewWebSocketProxy(cfg.WebSocketConfig.URL)
+	if err != nil {
+		log.Fatal("Failed to create proxy service:", err)
+	}
 
 	router := gin.Default()
 	router.Use(middleware.CORSMiddleware())
 
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "ok"})
+	})
+
+	router.GET("/ws", middleware.AuthMiddleware(authService), func(c *gin.Context) {
+		userID := c.MustGet("user_id").(uuid.UUID)
+
+		c.Request.Header.Set("X-User-ID", userID.String())
+
+		wsProxy.ServeHTTP(c.Writer, c.Request)
 	})
 
 	api := router.Group("/api")
@@ -69,18 +92,18 @@ func main() {
 		messagesGroup := api.Group("/messages")
 		messagesGroup.Use(middleware.AuthMiddleware(authService))
 		{
-			messagesGroup.GET("/health", messageProxy)
-			messagesGroup.POST("", messageProxy)
-			messagesGroup.GET("/:chat_id", messageProxy)
-			messagesGroup.DELETE("/:id", messageProxy)
-			messagesGroup.PUT("/:id", messageProxy)
-			messagesGroup.POST("/search", messageProxy)
+			messagesGroup.GET("/health", gin.WrapH(messageProxy))
+			messagesGroup.POST("", gin.WrapH(messageProxy))
+			messagesGroup.GET("/:chat_id", gin.WrapH(messageProxy))
+			messagesGroup.DELETE("/:id", gin.WrapH(messageProxy))
+			messagesGroup.PUT("/:id", gin.WrapH(messageProxy))
+			messagesGroup.POST("/search", gin.WrapH(messageProxy))
 		}
 
 		{
 			notificationsGroup := api.Group("/notifications")
 			{
-				notificationsGroup.GET("/health", notificationProxy)
+				notificationsGroup.GET("/health", gin.WrapH(notificationProxy))
 
 			}
 		}
@@ -88,23 +111,23 @@ func main() {
 		chatsGroup := api.Group("/chats")
 		chatsGroup.Use(middleware.AuthMiddleware(authService))
 		{
-			chatsGroup.GET("/health", chatProxy)
-			chatsGroup.POST("", chatProxy)
-			chatsGroup.GET("/user", chatProxy)
-			chatsGroup.GET("/:chat_id", chatProxy)
-			chatsGroup.GET("/name/:name", chatProxy)
-			chatsGroup.DELETE("/:chat_id", chatProxy)
-			chatsGroup.POST("/:chat_id/read", chatProxy)
+			chatsGroup.GET("/health", gin.WrapH(chatProxy))
+			chatsGroup.POST("", gin.WrapH(chatProxy))
+			chatsGroup.GET("/user", gin.WrapH(chatProxy))
+			chatsGroup.GET("/:chat_id", gin.WrapH(chatProxy))
+			chatsGroup.GET("/name/:name", gin.WrapH(chatProxy))
+			chatsGroup.DELETE("/:chat_id", gin.WrapH(chatProxy))
+			chatsGroup.POST("/:chat_id/read", gin.WrapH(chatProxy))
 
-			chatsGroup.POST("/:chat_id/members", chatProxy)
-			chatsGroup.DELETE("/:chat_id/members/:user_id", chatProxy)
-			chatsGroup.POST("/:chat_id/leave", chatProxy)
-			chatsGroup.POST("/:chat_id/members/:user_id/promote", chatProxy)
+			chatsGroup.POST("/:chat_id/members", gin.WrapH(chatProxy))
+			chatsGroup.DELETE("/:chat_id/members/:user_id", gin.WrapH(chatProxy))
+			chatsGroup.POST("/:chat_id/leave", gin.WrapH(chatProxy))
+			chatsGroup.POST("/:chat_id/members/:user_id/promote", gin.WrapH(chatProxy))
 		}
 	}
 
 	log.Printf("🚀 Server starting on port %s\n", cfg.Server.Port)
-	if err := router.Run(":" + cfg.Server.Port); err != nil {
+	if err = router.Run(":" + cfg.Server.Port); err != nil {
 		log.Fatal("Failed to start server:", err)
 	}
 }

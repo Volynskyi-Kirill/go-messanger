@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
@@ -34,6 +35,10 @@ func AuthMiddleware(authService *auth.Service) gin.HandlerFunc {
 		}
 
 		c.Set("user_id", userID)
+
+		ctx := context.WithValue(c.Request.Context(), "user_id", userID)
+		c.Request = c.Request.WithContext(ctx)
+
 		c.Next()
 	}
 }
