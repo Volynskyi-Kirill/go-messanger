@@ -71,17 +71,17 @@ services:
             - ./message-service/.env
 
     notification-service:
-      container_name: notification-service
-      build:
-        context: .
-        dockerfile: ./notification-service/Dockerfile
-      depends_on:
-        postgres:
-          condition: service_healthy
-        rabbitmq:
-          condition: service_healthy
-      env_file:
-        - ./notification-service/.env
+        container_name: notification-service
+        build:
+            context: .
+            dockerfile: ./notification-service/Dockerfile
+        depends_on:
+            postgres:
+                condition: service_healthy
+            rabbitmq:
+                condition: service_healthy
+        env_file:
+            - ./notification-service/.env
 
     chat-service:
         container_name: chat-service
@@ -96,17 +96,5 @@ services:
         env_file:
             - ./chat-service/.env
 
-    ws-gateway:
-        container_name: ws-gateway
-        build:
-            context: .
-            dockerfile: ./ws-gateway/Dockerfile
-        depends_on:
-            postgres:
-                condition: service_healthy
-            rabbitmq:
-                condition: service_healthy
-        env_file:
-            - ./ws-gateway/.env
 volumes:
     postgres_data:
