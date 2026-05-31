@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"log/slog"
 	"os"
@@ -9,15 +8,13 @@ import (
 	"time"
 
 	"github.com/StradaOne/messenger/gateway/internal/auth"
-	"github.com/StradaOne/messenger/gateway/internal/notification"
 	"github.com/StradaOne/messenger/gateway/internal/user"
-	"github.com/StradaOne/messenger/gateway/pkg/broker"
 	"github.com/StradaOne/messenger/gateway/pkg/config"
 	"github.com/StradaOne/messenger/gateway/pkg/database"
 	"github.com/StradaOne/messenger/gateway/pkg/middleware"
 	"github.com/StradaOne/messenger/gateway/pkg/proxy"
 	"github.com/gin-gonic/gin"
-	amqp "github.com/rabbitmq/amqp091-go"
+	"github.com/google/uuid"
 )
 
 const (
@@ -36,29 +33,6 @@ func main() {
 		log.Fatal("Failed to connect to database:", err)
 	}
 
-	conn, ch, err := connectRabbitMQWithRetry(cfg.Broker.URL)
-	if err != nil {
-		slog.Error("Failed to connect to RabbitMQ",
-			"err", err,
-		)
-		os.Exit(1)
-	}
-	defer func(conn *amqp.Connection) {
-		err := conn.Close()
-		if err != nil {
-			//todo
-		}
-	}(conn)
-	defer func(ch *amqp.Channel) {
-		err := ch.Close()
-		if err != nil {
-			//todo
-		}
-	}(ch)
-
-	notificationService := notification.NewService(ch)
-	notificationService.Start()
-
 	userRepo := user.NewRepository(db)
 
 	userService := user.NewService(userRepo)
@@ -66,14 +40,37 @@ func main() {
 
 	authHandler := auth.NewHandler(authService)
 	userHandler := user.NewHandler(userService)
-	messageProxy := proxy.NewServiceProxy(cfg.Services.MessageServiceURL)
-	chatProxy := proxy.NewServiceProxy(cfg.Services.ChatServiceURL)
+
+	messageProxy, err := proxy.NewServiceProxy(cfg.Services.MessageServiceURL)
+	if err != nil {
+		log.Fatal("Failed to create proxy service:", err)
+	}
+	notificationProxy, err := proxy.NewServiceProxy(cfg.Services.NotificationServiceURL)
+	if err != nil {
+		log.Fatal("Failed to create proxy service:", err)
+	}
+	chatProxy, err := proxy.NewServiceProxy(cfg.Services.ChatServiceURL)
+	if err != nil {
+		log.Fatal("Failed to create proxy service:", err)
+	}
+	wsProxy, err := proxy.NewWebSocketProxy(cfg.WebSocketConfig.URL)
+	if err != nil {
+		log.Fatal("Failed to create proxy service:", err)
+	}
 
 	router := gin.Default()
 	router.Use(middleware.CORSMiddleware())
 
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "ok"})
+	})
+
+	router.GET("/ws", middleware.AuthMiddleware(authService), func(c *gin.Context) {
+		userID := c.MustGet("user_id").(uuid.UUID)
+
+		c.Request.Header.Set("X-User-ID", userID.String())
+
+		wsProxy.ServeHTTP(c.Writer, c.Request)
 	})
 
 	api := router.Group("/api")
@@ -95,62 +92,44 @@ func main() {
 		messagesGroup := api.Group("/messages")
 		messagesGroup.Use(middleware.AuthMiddleware(authService))
 		{
-			messagesGroup.GET("/health", messageProxy)
-			messagesGroup.POST("", messageProxy)
-			messagesGroup.GET("/:chat_id", messageProxy)
-			messagesGroup.DELETE("/:id", messageProxy)
-			messagesGroup.PUT("/:id", messageProxy)
-			messagesGroup.POST("/search", messageProxy)
+			messagesGroup.GET("/health", gin.WrapH(messageProxy))
+			messagesGroup.POST("", gin.WrapH(messageProxy))
+			messagesGroup.GET("/:chat_id", gin.WrapH(messageProxy))
+			messagesGroup.DELETE("/:id", gin.WrapH(messageProxy))
+			messagesGroup.PUT("/:id", gin.WrapH(messageProxy))
+			messagesGroup.POST("/search", gin.WrapH(messageProxy))
+		}
+
+		{
+			notificationsGroup := api.Group("/notifications")
+			{
+				notificationsGroup.GET("/health", gin.WrapH(notificationProxy))
+
+			}
 		}
 
 		chatsGroup := api.Group("/chats")
 		chatsGroup.Use(middleware.AuthMiddleware(authService))
 		{
-			chatsGroup.GET("/health", chatProxy)
-			chatsGroup.POST("", chatProxy)
-			chatsGroup.GET("/user", chatProxy)
-			chatsGroup.GET("/:chat_id", chatProxy)
-			chatsGroup.GET("/name/:name", chatProxy)
-			chatsGroup.DELETE("/:chat_id", chatProxy)
-			chatsGroup.POST("/:chat_id/read", chatProxy)
+			chatsGroup.GET("/health", gin.WrapH(chatProxy))
+			chatsGroup.POST("", gin.WrapH(chatProxy))
+			chatsGroup.GET("/user", gin.WrapH(chatProxy))
+			chatsGroup.GET("/:chat_id", gin.WrapH(chatProxy))
+			chatsGroup.GET("/name/:name", gin.WrapH(chatProxy))
+			chatsGroup.DELETE("/:chat_id", gin.WrapH(chatProxy))
+			chatsGroup.POST("/:chat_id/read", gin.WrapH(chatProxy))
 
-			chatsGroup.POST("/:chat_id/members", chatProxy)
-			chatsGroup.DELETE("/:chat_id/members/:user_id", chatProxy)
-			chatsGroup.POST("/:chat_id/leave", chatProxy)
-			chatsGroup.POST("/:chat_id/members/:user_id/promote", chatProxy)
+			chatsGroup.POST("/:chat_id/members", gin.WrapH(chatProxy))
+			chatsGroup.DELETE("/:chat_id/members/:user_id", gin.WrapH(chatProxy))
+			chatsGroup.POST("/:chat_id/leave", gin.WrapH(chatProxy))
+			chatsGroup.POST("/:chat_id/members/:user_id/promote", gin.WrapH(chatProxy))
 		}
 	}
 
 	log.Printf("🚀 Server starting on port %s\n", cfg.Server.Port)
-	if err := router.Run(":" + cfg.Server.Port); err != nil {
+	if err = router.Run(":" + cfg.Server.Port); err != nil {
 		log.Fatal("Failed to start server:", err)
 	}
-}
-
-func connectRabbitMQWithRetry(url string) (*amqp.Connection, *amqp.Channel, error) {
-	var lastErr error
-
-	for attemptIndex := range rabbitMQConnectMaxAttempts {
-		attempt := attemptIndex + 1
-		conn, ch, err := broker.Connect(url)
-		if err == nil {
-			return conn, ch, nil
-		}
-
-		lastErr = err
-		slog.Warn("RabbitMQ is not ready",
-			"attempt", attempt,
-			"max_attempts", rabbitMQConnectMaxAttempts,
-			"retry_after", rabbitMQConnectRetryDelay.String(),
-			"err", err,
-		)
-
-		if attempt < rabbitMQConnectMaxAttempts {
-			time.Sleep(rabbitMQConnectRetryDelay)
-		}
-	}
-
-	return nil, nil, fmt.Errorf("failed to connect to RabbitMQ after %d attempts: %w", rabbitMQConnectMaxAttempts, lastErr)
 }
 
 func initLogger(level string) *slog.Logger {

@@ -101,7 +101,7 @@ func (s *Service) Create(input *CreateChatInput) (*Chat, error) {
 			UserID: input.CreatorID,
 			Role:   ChatMemberRole,
 		}
-		if err := s.memberRepo.AddMemberToChat(creatorMember); err != nil {
+		if err = s.memberRepo.AddMemberToChat(creatorMember); err != nil {
 			return nil, err
 		}
 
@@ -110,7 +110,7 @@ func (s *Service) Create(input *CreateChatInput) (*Chat, error) {
 			UserID: *input.ParticipantID,
 			Role:   ChatMemberRole,
 		}
-		if err := s.memberRepo.AddMemberToChat(participantMember); err != nil {
+		if err = s.memberRepo.AddMemberToChat(participantMember); err != nil {
 			return nil, err
 		}
 	} else if c.Type == ChatGroup {
@@ -119,7 +119,7 @@ func (s *Service) Create(input *CreateChatInput) (*Chat, error) {
 			UserID: input.CreatorID,
 			Role:   ChatAdminRole,
 		}
-		if err := s.memberRepo.AddMemberToChat(ownerMember); err != nil {
+		if err = s.memberRepo.AddMemberToChat(ownerMember); err != nil {
 			return nil, err
 		}
 	}
@@ -128,14 +128,14 @@ func (s *Service) Create(input *CreateChatInput) (*Chat, error) {
 }
 
 func (s *Service) DeleteByID(chatID uuid.UUID, requesterID uuid.UUID) error {
-	err := s.memberService.chatMemberMustBeAdmin(chatID, requesterID) //TODO: admin? or better only owner?
+	err := s.memberService.IsAdmin(chatID, requesterID)
 	if err != nil {
 		return err
 	}
 	return s.repo.DeleteByID(chatID)
 }
 
-func (s *Service) Read(ctx context.Context, chatID, userID uuid.UUID) error {
+func (s *Service) Read(ctx context.Context, chatID, readerID uuid.UUID) error {
 	chat, err := s.repo.FindByID(chatID)
 	if err != nil {
 		return err
@@ -147,25 +147,25 @@ func (s *Service) Read(ctx context.Context, chatID, userID uuid.UUID) error {
 		//	return err
 		//}
 		//TODO handle mark is_read in messege
-		if err := s.sendMessageReadEvent(ctx, chatID, userID); err != nil {
+		if err := s.sendMessageReadEvent(ctx, chatID, readerID); err != nil {
 			return err
 		}
 	}
 
-	return s.memberRepo.ResetUnreadCount(chatID, userID)
+	return s.memberRepo.ResetUnreadCount(chatID, readerID)
 }
 
-func (s *Service) sendMessageReadEvent(ctx context.Context, chatID uuid.UUID, userID uuid.UUID) error {
+func (s *Service) sendMessageReadEvent(ctx context.Context, chatID uuid.UUID, readerID uuid.UUID) error {
 	chatMembers, err := s.memberRepo.FindChatMembers(chatID)
 	if err != nil {
 		return err
 	}
-	senderID, err := s.getSenderIDFromDirectChat(userID, chatMembers)
+	senderID, err := s.getSenderIDFromDirectChat(readerID, chatMembers)
 	if err != nil {
 		return err
 	}
 
-	messageRead := events.NewMessageReadEvent(chatID, userID, senderID)
+	messageRead := events.NewMessageReadEvent(chatID, readerID, senderID)
 	return s.producer.Publish(ctx, events.MessageReadRoutingKey, messageRead)
 }
 

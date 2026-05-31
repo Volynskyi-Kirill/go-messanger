@@ -71,8 +71,6 @@ func main() {
 
 	api := router.Group("/api")
 	{
-		api.GET("/health", chatHandler.Health)
-
 		chatsGroup := api.Group("/chats")
 		chatsGroup.Use(middleware.AuthMiddleware())
 		{

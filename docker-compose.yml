@@ -87,7 +87,20 @@ services:
                 condition: service_started
         env_file:
             - ./message-service/.env
-            - ./.env
+
+    notification-service:
+        container_name: notification-service
+        build:
+            context: .
+            dockerfile: ./notification-service/Dockerfile
+        depends_on:
+            postgres:
+                condition: service_healthy
+            rabbitmq:
+                condition: service_healthy
+        env_file:
+            - ./notification-service/.env
+
     chat-service:
         container_name: chat-service
         build:
@@ -100,6 +113,7 @@ services:
                 condition: service_healthy
         env_file:
             - ./chat-service/.env
+
 volumes:
     postgres_data:
     kafka_data:

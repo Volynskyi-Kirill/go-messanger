@@ -1,0 +1,2 @@
+ALTER TABLE IF EXISTS messages
+DROP COLUMN IF EXISTS reply_to_id;

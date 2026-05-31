@@ -62,8 +62,6 @@ func main() {
 	router.Use(middleware.CORSMiddleware())
 
 	api := router.Group("/api")
-
-	api.GET("/health", messageHandler.Health)
 	{
 		messagesGroup := api.Group("/messages")
 		messagesGroup.Use(middleware.AuthMiddleware())
