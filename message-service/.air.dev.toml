@@ -4,7 +4,7 @@ tmp_dir = "message-service/tmp"
 [build]
   bin = "./message-service/tmp/main"
   cmd = "cd message-service && go build -o ./tmp/main ./cmd/server/main.go"
-  include_dir = ["message-service", "events"]
+  include_dir = ["message-service", "shared"]
   include_ext = ["go", "tpl", "tmpl", "html"]
   exclude_dir = ["tmp", "vendor", "testdata", ".git"]
   exclude_regex = ["_test.go"]

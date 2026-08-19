@@ -87,6 +87,7 @@ services:
                 condition: service_started
         env_file:
             - ./message-service/.env
+            - ./.env
 
     notification-service:
         container_name: notification-service

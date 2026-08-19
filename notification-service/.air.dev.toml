@@ -4,7 +4,7 @@ tmp_dir = "notification-service/tmp"
 [build]
   bin = "./notification-service/tmp/main"
   cmd = "cd notification-service && go build -o ./tmp/main ./cmd/server/main.go"
-  include_dir = ["notification-service", "events"]
+  include_dir = ["notification-service", "shared"]
   include_ext = ["go", "tpl", "tmpl", "html"]
   exclude_dir = ["tmp", "vendor", "testdata", ".git"]
   exclude_regex = ["_test.go"]
