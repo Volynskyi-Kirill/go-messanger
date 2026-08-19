@@ -6,3 +6,6 @@ app.exe
 *.db
 coverage.out
 *.sum
+
+*/tmp/
+**/tmp/
