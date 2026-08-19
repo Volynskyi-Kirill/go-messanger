@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"messenger/events"
+	"messenger/shared/rabbitmq/events"
 	"notification-service/pkg/broker"
 
 	amqp "github.com/rabbitmq/amqp091-go"

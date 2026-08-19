@@ -27,7 +27,7 @@ func (h *Handler) Health(c *gin.Context) {
 
 func (h *Handler) Create(c *gin.Context) {
 	userID := handlerutil.GetUserID(c)
-
+	authHeader := c.GetHeader("X-User-ID")
 	var req CreateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -36,7 +36,7 @@ func (h *Handler) Create(c *gin.Context) {
 
 	input := createMessageToInput(&req, userID)
 
-	message, err := h.service.Create(c.Request.Context(), input)
+	message, err := h.service.Create(c.Request.Context(), input, authHeader)
 	if err != nil {
 		if status, messageText, mapped := mapCreateError(err); mapped {
 			c.JSON(status, gin.H{"error": messageText})
