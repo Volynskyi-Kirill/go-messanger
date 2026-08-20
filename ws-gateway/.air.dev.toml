@@ -4,7 +4,7 @@ tmp_dir = "/tmp"
 [build]
   bin = "/tmp/main"
   cmd = "cd ws-gateway && go build -o /tmp/main ./cmd/server/main.go"
-  include_dir = ["ws-gateway"]
+  include_dir = ["ws-gateway", "shared"]
   include_ext = ["go", "tpl", "tmpl", "html"]
   exclude_dir = ["tmp", "vendor", "testdata", ".git"]
   exclude_regex = ["_test.go"]

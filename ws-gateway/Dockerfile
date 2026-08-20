@@ -2,6 +2,9 @@ FROM golang:1.26-alpine AS builder
 
 WORKDIR /app
 
+COPY go.mod go.sum ./
+COPY shared/ ./shared/
+
 COPY ws-gateway/go.mod ws-gateway/go.sum ./ws-gateway/
 
 WORKDIR /app/ws-gateway

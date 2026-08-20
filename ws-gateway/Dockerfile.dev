@@ -5,6 +5,8 @@ WORKDIR /app
 RUN apk add --no-cache git
 RUN go install github.com/air-verse/air@latest
 
+COPY go.mod go.sum ./
+COPY shared/ ./shared/
 COPY ws-gateway/go.mod ws-gateway/go.sum ./ws-gateway/
 COPY ws-gateway/.air.dev.toml ./ws-gateway/
 
