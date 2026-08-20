@@ -47,7 +47,7 @@ func main() {
 	defer conn.Close()
 	defer ch.Close()
 
-	kafkaWriter := pkafka.NewWriter(cfg.Kafka.KafkaBrokers, events.MessageTopic)
+	kafkaWriter := pkafka.NewWriter(cfg.Kafka, events.MessageTopic)
 	defer kafkaWriter.Close()
 	kafkaProducer := message.NewKafkaProducer(kafkaWriter)
 

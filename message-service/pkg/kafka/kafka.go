@@ -1,20 +1,20 @@
 package pkafka
 
 import (
-	"time"
+	"message-service/pkg/config"
 
 	"github.com/segmentio/kafka-go"
 )
 
-func NewWriter(brokers []string, topic string) *kafka.Writer {
+func NewWriter(cfg config.KafkaConfig, topic string) *kafka.Writer {
 	return &kafka.Writer{
-		Addr:                   kafka.TCP(brokers...),
+		Addr:                   kafka.TCP(cfg.KafkaBrokers...),
 		Topic:                  topic,
 		Balancer:               &kafka.Hash{},
 		AllowAutoTopicCreation: true,
-		MaxAttempts:            10,
-		WriteTimeout:           10 * time.Second,
-		ReadTimeout:            10 * time.Second,
-		BatchTimeout:           10 * time.Millisecond,
+		MaxAttempts:            cfg.MaxAttempts,
+		WriteTimeout:           cfg.WriteTimeout,
+		ReadTimeout:            cfg.ReadTimeout,
+		BatchTimeout:           cfg.BatchTimeout,
 	}
 }

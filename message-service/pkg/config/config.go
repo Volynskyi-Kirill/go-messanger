@@ -3,7 +3,9 @@ package config
 import (
 	"message-service/pkg/database"
 	"os"
+	"strconv"
 	"strings"
+	"time"
 
 	"gorm.io/gorm/logger"
 )
@@ -27,6 +29,10 @@ type BrokerConfig struct {
 
 type KafkaConfig struct {
 	KafkaBrokers []string
+	MaxAttempts  int
+	WriteTimeout time.Duration
+	ReadTimeout  time.Duration
+	BatchTimeout time.Duration
 }
 
 type Services struct {
@@ -56,6 +62,10 @@ func Load() *Config {
 		},
 		Kafka: KafkaConfig{
 			KafkaBrokers: getKafkaBrokers("KAFKA_BROKERS", "kafka:9092"),
+			MaxAttempts:  getEnvInt("KAFKA_MAX_ATTEMPTS", 10),
+			WriteTimeout: getEnvDuration("KAFKA_WRITE_TIMEOUT", 10*time.Second),
+			ReadTimeout:  getEnvDuration("KAFKA_READ_TIMEOUT", 10*time.Second),
+			BatchTimeout: getEnvDuration("KAFKA_BATCH_TIMEOUT", 10*time.Millisecond),
 		},
 	}
 }
@@ -88,4 +98,22 @@ func getKafkaBrokers(key, defaultValue string) []string {
 	}
 
 	return []string{defaultValue}
+}
+
+func getEnvInt(key string, defaultValue int) int {
+	if value, exists := os.LookupEnv(key); exists {
+		if intValue, err := strconv.Atoi(value); err == nil {
+			return intValue
+		}
+	}
+	return defaultValue
+}
+
+func getEnvDuration(key string, defaultValue time.Duration) time.Duration {
+	if value, exists := os.LookupEnv(key); exists {
+		if durationValue, err := time.ParseDuration(value); err == nil {
+			return durationValue
+		}
+	}
+	return defaultValue
 }

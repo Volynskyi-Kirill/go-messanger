@@ -28,8 +28,12 @@ func main() {
 	defer kafkaReader.Close()
 
 	kafkaConsumer := session.NewKafkaConsumer(kafkaReader, sessionManager)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	go func() {
-		kafkaConsumer.Start(context.Background())
+		kafkaConsumer.Start(ctx)
 	}()
 
 	m := melody.New()
