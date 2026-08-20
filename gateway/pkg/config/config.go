@@ -74,7 +74,7 @@ func Load() *Config {
 			ChatServiceURL:         getEnv("CHAT_SERVICE_URL", "http://chat-service:8080"),
 		},
 		WebSocketConfig: WebSocketConfig{
-			URL: getEnv("WS_GATEWAY_URL", "http://ws-gateway:8080"),
+			URL: getEnv("WS_GATEWAY_URL", "http://ws-gateway:8003"),
 		},
 	}
 }

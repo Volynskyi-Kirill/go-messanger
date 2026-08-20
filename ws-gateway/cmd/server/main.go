@@ -1,13 +1,16 @@
 package main
 
 import (
+	"context"
 	"log"
 	"log/slog"
+	"messenger/shared/kafka/events"
 	"net/http"
 	"os"
 	"strings"
 	"ws-gateway/internal/session"
 	"ws-gateway/pkg/config"
+	pkafka "ws-gateway/pkg/kafka"
 
 	"github.com/gin-gonic/gin"
 	"github.com/olahol/melody"
@@ -20,6 +23,14 @@ func main() {
 
 	sessionManager := session.NewSessionManager()
 	wsHandler := session.NewHandler(sessionManager)
+
+	kafkaReader := pkafka.NewReader(cfg.Kafka.KafkaBrokers, events.MessageTopic, cfg.Kafka.GroupID)
+	defer kafkaReader.Close()
+
+	kafkaConsumer := session.NewKafkaConsumer(kafkaReader, sessionManager)
+	go func() {
+		kafkaConsumer.Start(context.Background())
+	}()
 
 	m := melody.New()
 	m.HandleConnect(wsHandler.HandleConnect)
