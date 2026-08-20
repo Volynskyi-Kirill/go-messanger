@@ -31,7 +31,7 @@ func (p *KafkaProducer) Publish(ctx context.Context, userIds []uuid.UUID, m Mess
 	var messages []kafka.Message
 
 	for _, id := range userIds {
-		event := events.NewMessageEvent(m.ID, m.ChatID, m.Sender.ID, id, m.Text)
+		event := events.NewMessageEvent(m.ID, m.ChatID, m.UserID, id, m.Text)
 		data, err := json.Marshal(event)
 		if err != nil {
 			slog.Error("Error while marshaling event to json", "err", err, "event", event)

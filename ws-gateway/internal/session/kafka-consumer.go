@@ -31,7 +31,12 @@ func (c *KafkaConsumer) Start(ctx context.Context) {
 	for {
 		msg, err := c.reader.ReadMessage(ctx)
 		if err != nil {
-			break
+			if ctx.Err() != nil {
+				slog.Info("Kafka consumer stopped due to context cancellation")
+				return
+			}
+			slog.Error("Failed to read message from kafka", "err", err)
+			continue
 		}
 
 		var event events.MessageEvent
@@ -43,7 +48,11 @@ func (c *KafkaConsumer) Start(ctx context.Context) {
 		recipientID, err := uuid.Parse(event.RecipientID)
 		if err != nil {
 			slog.Error("Failed to parse uuid", "id", event.RecipientID, "err", err)
+			continue
 		}
-		c.sessionsManager.SendToUser(recipientID, msg.Value)
+
+		if err := c.sessionsManager.SendToUser(recipientID, msg.Value); err != nil {
+			slog.Debug("Failed to send message to user sessions", "user_id", recipientID, "err", err)
+		}
 	}
 }

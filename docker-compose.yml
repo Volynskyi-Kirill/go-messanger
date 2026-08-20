@@ -70,8 +70,11 @@ services:
                 condition: service_healthy
             rabbitmq:
                 condition: service_healthy
+            kafka:
+                condition: service_started
         env_file:
             - ./ws-gateway/.env
+            - ./.env
 
     message-service:
         container_name: message-service
