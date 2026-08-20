@@ -80,11 +80,13 @@ func (c *ChatHTTPClient) GetChatMembers(ctx context.Context, chatID, authHeader 
 		return nil, fmt.Errorf("error checking chat membership: unexpected status code %d", resp.StatusCode)
 	}
 
-	var chatMembers []*ChatMember
+	var response struct {
+		Members []*ChatMember `json:"members"`
+	}
 
-	if err := json.NewDecoder(resp.Body).Decode(&chatMembers); err != nil {
+	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
 		return nil, fmt.Errorf("error decoding response body: %w", err)
 	}
 
-	return chatMembers, nil
+	return response.Members, nil
 }
