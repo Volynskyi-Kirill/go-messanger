@@ -4,22 +4,26 @@ A modern, scalable chat application built with Go, leveraging a microservices ar
 
 ## 🏗 Architecture Overview
 
-The system follows a microservices pattern where each service is responsible for a specific domain. Communication happens via synchronous REST APIs (through the Gateway) and asynchronous events (via RabbitMQ).
+The system follows a microservices pattern where each service is responsible for a specific domain. Communication happens via synchronous REST APIs (through the Gateway) and asynchronous events (via RabbitMQ and Kafka).
 
 ```mermaid
 graph TD
     Client[Mobile/Web Client] --> Gateway[API Gateway :8080]
     Gateway --> |Auth & Proxy| ChatService[Chat Service]
     Gateway --> |Auth & Proxy| MessageService[Message Service]
-    Gateway --> |Real-time| WSGateway[WS Gateway WIP]
+    Gateway --> |Auth & Proxy| WSGateway[WS Gateway]
 
     ChatService <--> RabbitMQ((RabbitMQ))
     MessageService <--> RabbitMQ
-    WSGateway <--> RabbitMQ
+    NotificationService[Notification Service] <--> RabbitMQ
+
+    MessageService --> |Publish| Kafka((Kafka))
+    Kafka --> |Subscribe| WSGateway
 
     Gateway --- DB[(PostgreSQL)]
     ChatService --- DB
     MessageService --- DB
+    NotificationService --- DB
 ```
 
 ### Services
@@ -36,14 +40,15 @@ graph TD
     - Message CRUD operations.
     - Chat history retrieval.
     - Message search.
-- **WS Gateway (WIP)**: Handles persistent WebSocket connections for real-time message delivery and notifications.
+- **WS Gateway**: Handles persistent WebSocket connections for real-time message delivery and notifications. Consumes events from Kafka.
+- **Notification Service**: Processes and manages user notifications asynchronously via RabbitMQ.
 
 ## 🛠 Tech Stack
 
 - **Language**: [Go (Golang)](https://go.dev/)
 - **Framework**: [Gin Gonic](https://gin-gonic.com/) (HTTP Web Framework)
 - **Database**: [PostgreSQL](https://www.postgresql.org/) with [GORM](https://gorm.io/)
-- **Messaging**: [RabbitMQ](https://www.rabbitmq.com/) for asynchronous events
+- **Messaging**: [RabbitMQ](https://www.rabbitmq.com/) & [Apache Kafka](https://kafka.apache.org/) for asynchronous events and message streaming
 - **Auth**: JWT (JSON Web Tokens)
 - **Infrastructure**: Docker & Docker Compose
 - **Task Management**: [Taskfile](https://taskfile.dev/)
@@ -66,15 +71,18 @@ graph TD
     ```
 
 2. Set up environment variables:
-   Each service has its own `.env.template`. Copy them to `.env`:
+   Each service has its own `.env.template`, as does the root. Copy them to `.env`:
 
     ```bash
+    cp .env.template .env
     cp gateway/.env.template gateway/.env
     cp chat-service/.env.template chat-service/.env
     cp message-service/.env.template message-service/.env
+    cp notification-service/.env.template notification-service/.env
+    cp ws-gateway/.env.template ws-gateway/.env
     ```
 
-3. Start infrastructure (DB & RabbitMQ):
+3. Start infrastructure (DB, RabbitMQ & Kafka):
 
     ```bash
     task docker-compose-up
@@ -103,6 +111,8 @@ task docker-compose-dev-up
 go run gateway/cmd/server/main.go
 go run chat-service/cmd/server/main.go
 go run message-service/cmd/server/main.go
+go run notification-service/cmd/server/main.go
+go run ws-gateway/cmd/server/main.go
 ```
 
 ## 📋 Available Commands
