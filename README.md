@@ -7,23 +7,36 @@ A modern, scalable chat application built with Go, leveraging a microservices ar
 The system follows a microservices pattern where each service is responsible for a specific domain. Communication happens via synchronous REST APIs (through the Gateway) and asynchronous events (via RabbitMQ and Kafka).
 
 ```mermaid
-graph TD
+flowchart LR
     Client[Mobile/Web Client] --> Gateway[API Gateway :8080]
-    Gateway --> |Auth & Proxy| ChatService[Chat Service]
-    Gateway --> |Auth & Proxy| MessageService[Message Service]
-    Gateway --> |Auth & Proxy| WSGateway[WS Gateway]
 
-    ChatService <--> RabbitMQ((RabbitMQ))
+    subgraph Services
+        direction TB
+        ChatService[Chat Service]
+        MessageService[Message Service]
+        WSGateway[WS Gateway]
+        NotificationService[Notification Service]
+    end
+
+    subgraph Infrastructure
+        direction TB
+        RabbitMQ((RabbitMQ))
+        Kafka((Kafka))
+        DB[(Shared PostgreSQL)]
+    end
+
+    Gateway -->|Auth & Proxy| ChatService
+    Gateway -->|Auth & Proxy| MessageService
+    Gateway -->|Auth & Proxy| WSGateway
+
+    ChatService <--> RabbitMQ
     MessageService <--> RabbitMQ
-    NotificationService[Notification Service] <--> RabbitMQ
+    NotificationService <--> RabbitMQ
 
-    MessageService --> |Publish| Kafka((Kafka))
-    Kafka --> |Subscribe| WSGateway
+    MessageService -->|Publish| Kafka
+    Kafka -->|Subscribe| WSGateway
 
-    Gateway --- DB[(PostgreSQL)]
-    ChatService --- DB
-    MessageService --- DB
-    NotificationService --- DB
+    %% Database connections are shared across Gateway and Services (omitted for visual clarity)
 ```
 
 ### Services
