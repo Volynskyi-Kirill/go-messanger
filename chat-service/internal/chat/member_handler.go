@@ -18,6 +18,25 @@ func NewMemberHandler(s *MemberService) *MemberHandler {
 	return &MemberHandler{service: s}
 }
 
+func (h *MemberHandler) GetChatMembers(c *gin.Context) {
+	chatID, err := uuid.Parse(c.Param("chat_id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": ErrMsgInvalidUuid})
+		return
+	}
+
+	members, err := h.service.GetChatMembersByChatID(chatID)
+	if err != nil {
+		slog.Error("failed to get chat members",
+			"err", err,
+			"chat_id", chatID,
+		)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": ErrMsgInternalError})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"members": members})
+}
+
 func (h *MemberHandler) AddMember(c *gin.Context) {
 	chatID, err := uuid.Parse(c.Param("chat_id"))
 	if err != nil {

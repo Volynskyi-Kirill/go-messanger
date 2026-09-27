@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"log/slog"
@@ -8,10 +9,14 @@ import (
 	"message-service/pkg/broker"
 	"message-service/pkg/config"
 	"message-service/pkg/database"
+	pkafka "message-service/pkg/kafka"
 	"message-service/pkg/middleware"
+	"messenger/shared/kafka/events"
 	"net/http"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -34,6 +39,7 @@ func main() {
 	if err != nil {
 		log.Fatal("Failed to connect to database:", err)
 	}
+	sqlDB, _ := db.DB()
 
 	conn, ch, err := connectRabbitMQWithRetry(cfg.Broker.URL)
 	if err != nil {
@@ -42,22 +48,21 @@ func main() {
 		)
 		os.Exit(1)
 	}
-	defer conn.Close()
-	defer ch.Close()
+
+	kafkaWriter := pkafka.NewWriter(cfg.Kafka, events.MessageTopic)
+	kafkaProducer := message.NewKafkaProducer(kafkaWriter)
 
 	producer := message.NewProducer(ch)
 	messageRepo := message.NewRepository(db)
 	httpClient := &http.Client{Timeout: httpClientTimeout}
 	chatClient := message.NewChatHTTPClient(cfg.Services.ChatServiceURL, httpClient)
-	messageService := message.NewService(messageRepo, *producer, chatClient)
+	messageService := message.NewService(messageRepo, *producer, chatClient, kafkaProducer)
 	messageHandler := message.NewHandler(messageService)
 
 	router := gin.Default()
 	router.Use(middleware.CORSMiddleware())
 
 	api := router.Group("/api")
-
-	api.GET("/health", messageHandler.Health)
 	{
 		messagesGroup := api.Group("/messages")
 		messagesGroup.Use(middleware.AuthMiddleware())
@@ -71,9 +76,39 @@ func main() {
 		}
 	}
 
-	log.Printf("🚀 Server starting on port %s\n", cfg.Server.Port)
-	if err := router.Run(":" + cfg.Server.Port); err != nil {
-		log.Fatal("Failed to start server:", err)
+	server := &http.Server{
+		Addr:    ":" + cfg.Server.Port,
+		Handler: router,
+	}
+
+	go func() {
+		log.Printf("🚀 Server starting on port %s\n", cfg.Server.Port)
+
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatal("Failed to start server:", err)
+		}
+	}()
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+	slog.Info("Shutting down message-service...")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := server.Shutdown(ctx); err != nil {
+		slog.Error("Server forced to shutdown:", "err", err)
+	}
+
+	if err := kafkaWriter.Close(); err != nil {
+		slog.Error("Error closing Kafka writer", "err", err)
+	}
+	ch.Close()
+	conn.Close()
+	slog.Info("Server exiting")
+	if sqlDB != nil {
+		sqlDB.Close()
 	}
 }
 

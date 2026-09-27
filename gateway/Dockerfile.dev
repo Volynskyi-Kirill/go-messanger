@@ -6,7 +6,7 @@ RUN apk add --no-cache git
 RUN go install github.com/air-verse/air@latest
 
 COPY go.mod go.sum ./
-COPY events/ ./events/
+COPY shared/ ./shared/
 COPY gateway/go.mod gateway/go.sum ./gateway/
 
 WORKDIR /app/gateway

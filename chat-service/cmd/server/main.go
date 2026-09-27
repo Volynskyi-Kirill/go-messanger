@@ -71,8 +71,6 @@ func main() {
 
 	api := router.Group("/api")
 	{
-		api.GET("/health", chatHandler.Health)
-
 		chatsGroup := api.Group("/chats")
 		chatsGroup.Use(middleware.AuthMiddleware())
 		{
@@ -84,6 +82,7 @@ func main() {
 			chatsGroup.DELETE("/:chat_id", chatHandler.DeleteByID)
 			chatsGroup.POST("/:chat_id/read", chatHandler.Read)
 
+			chatsGroup.GET("/:chat_id/members", memberHandler.GetChatMembers)
 			chatsGroup.POST("/:chat_id/members", memberHandler.AddMember)
 			chatsGroup.DELETE("/:chat_id/members/:user_id", memberHandler.DeleteMember)
 			chatsGroup.GET("/:chat_id/members/:user_id/exists", memberHandler.IsMember)

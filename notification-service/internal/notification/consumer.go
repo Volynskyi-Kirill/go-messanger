@@ -4,33 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"messenger/events"
+	"messenger/shared/rabbitmq/events"
+	"notification-service/pkg/broker"
 
-	"github.com/StradaOne/messenger/gateway/pkg/broker"
 	amqp "github.com/rabbitmq/amqp091-go"
 )
-
-const (
-	notificationServiceStarted              = "Notification Service started"
-	notificationServiceFailedToConsumeQueue = "Notification Service failed to consume queue"
-	notificationServiceListeningForMessages = "Notification Service listening for messages"
-	unknownEventType                        = "unknown event type"
-	failedToUnmarshallCreatedEvent          = "failed to unmarshall created event"
-	failedToUnmarshallReadEvent             = "failed to unmarshall read event"
-)
-
-type Service struct {
-	channel *amqp.Channel
-}
-
-func NewService(ch *amqp.Channel) *Service {
-	return &Service{channel: ch}
-}
-
-func (s *Service) Start() {
-	go s.consume()
-	slog.Info(notificationServiceStarted)
-}
 
 func (s *Service) consume() {
 	msgs, err := s.channel.Consume(
@@ -89,5 +67,5 @@ func (s *Service) handleRead(msg amqp.Delivery) {
 		"chat_id", event.ChatID,
 		"sender_id", event.SenderID,
 	)
-	// здесь будет push-уведомление
+	// TODO здесь будет push-уведомление
 }

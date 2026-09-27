@@ -29,6 +29,22 @@ services:
             interval: 5s
             timeout: 5s
             retries: 10
+    kafka:
+        image: confluentinc/cp-kafka:7.7.0
+        env_file:
+            - ./.env
+        volumes:
+            - kafka_data:/var/lib/kafka/data
+        environment:
+            KAFKA_NODE_ID: 1
+            KAFKA_PROCESS_ROLES: broker,controller
+            KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+            KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+            KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+            KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+            KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+            KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+            CLUSTER_ID: ${KAFKA_CLUSTER_ID}
 
     gateway:
         build:
@@ -43,8 +59,22 @@ services:
             - '8080:8080'
         env_file:
             - ./gateway/.env
-    
-    #TODO: ws-gateway
+
+    ws-gateway:
+        container_name: ws-gateway
+        build:
+            context: .
+            dockerfile: ./ws-gateway/Dockerfile
+        depends_on:
+            postgres:
+                condition: service_healthy
+            rabbitmq:
+                condition: service_healthy
+            kafka:
+                condition: service_started
+        env_file:
+            - ./ws-gateway/.env
+            - ./.env
 
     message-service:
         container_name: message-service
@@ -56,8 +86,25 @@ services:
                 condition: service_healthy
             rabbitmq:
                 condition: service_healthy
+            kafka:
+                condition: service_started
         env_file:
             - ./message-service/.env
+            - ./.env
+
+    notification-service:
+        container_name: notification-service
+        build:
+            context: .
+            dockerfile: ./notification-service/Dockerfile
+        depends_on:
+            postgres:
+                condition: service_healthy
+            rabbitmq:
+                condition: service_healthy
+        env_file:
+            - ./notification-service/.env
+
     chat-service:
         container_name: chat-service
         build:
@@ -70,5 +117,7 @@ services:
                 condition: service_healthy
         env_file:
             - ./chat-service/.env
+
 volumes:
     postgres_data:
+    kafka_data:

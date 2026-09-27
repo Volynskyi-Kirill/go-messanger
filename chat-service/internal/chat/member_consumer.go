@@ -4,7 +4,7 @@ import (
 	"chat-service/pkg/broker"
 	"encoding/json"
 	"log/slog"
-	"messenger/events"
+	"messenger/shared/rabbitmq/events"
 
 	"github.com/google/uuid"
 	amqp "github.com/rabbitmq/amqp091-go"

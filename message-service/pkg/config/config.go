@@ -3,7 +3,9 @@ package config
 import (
 	"message-service/pkg/database"
 	"os"
+	"strconv"
 	"strings"
+	"time"
 
 	"gorm.io/gorm/logger"
 )
@@ -12,6 +14,7 @@ type Config struct {
 	Server   ServerConfig
 	Database database.Config
 	Broker   BrokerConfig
+	Kafka    KafkaConfig
 	Services Services
 }
 
@@ -22,6 +25,14 @@ type ServerConfig struct {
 
 type BrokerConfig struct {
 	URL string
+}
+
+type KafkaConfig struct {
+	KafkaBrokers []string
+	MaxAttempts  int
+	WriteTimeout time.Duration
+	ReadTimeout  time.Duration
+	BatchTimeout time.Duration
 }
 
 type Services struct {
@@ -49,6 +60,13 @@ func Load() *Config {
 		Services: Services{
 			ChatServiceURL: getEnv("CHAT_SERVICE_URL", "http://chat-service:8080"),
 		},
+		Kafka: KafkaConfig{
+			KafkaBrokers: getKafkaBrokers("KAFKA_BROKERS", "kafka:9092"),
+			MaxAttempts:  getEnvInt("KAFKA_MAX_ATTEMPTS", 10),
+			WriteTimeout: getEnvDuration("KAFKA_WRITE_TIMEOUT", 10*time.Second),
+			ReadTimeout:  getEnvDuration("KAFKA_READ_TIMEOUT", 10*time.Second),
+			BatchTimeout: getEnvDuration("KAFKA_BATCH_TIMEOUT", 10*time.Millisecond),
+		},
 	}
 }
 
@@ -72,4 +90,30 @@ func parseLogMode(logModeStr string) logger.LogLevel {
 	default:
 		return logger.Info
 	}
+}
+
+func getKafkaBrokers(key, defaultValue string) []string {
+	if value := os.Getenv(key); value != "" {
+		return strings.Split(value, ",")
+	}
+
+	return []string{defaultValue}
+}
+
+func getEnvInt(key string, defaultValue int) int {
+	if value, exists := os.LookupEnv(key); exists {
+		if intValue, err := strconv.Atoi(value); err == nil {
+			return intValue
+		}
+	}
+	return defaultValue
+}
+
+func getEnvDuration(key string, defaultValue time.Duration) time.Duration {
+	if value, exists := os.LookupEnv(key); exists {
+		if durationValue, err := time.ParseDuration(value); err == nil {
+			return durationValue
+		}
+	}
+	return defaultValue
 }
